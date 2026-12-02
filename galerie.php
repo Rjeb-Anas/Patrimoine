@@ -1,10 +1,5 @@
-
 <?php
 require_once __DIR__ . '/includes/config.php';
-
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
 
 // Récupération des catégories
 $categories = [];
@@ -27,6 +22,17 @@ $recherche = trim($_GET['recherche'] ?? '');
 if (mb_strlen($recherche) > 100) {
     $recherche = mb_substr($recherche, 0, 100);
 }
+
+$triOptions = [
+    'recent' => 'i.id DESC',
+    'ancien' => 'i.id ASC',
+    'az'     => 'm.titre ASC, i.id DESC',
+];
+$tri = $_GET['tri'] ?? 'recent';
+if (!isset($triOptions[$tri])) {
+    $tri = 'recent';
+}
+$orderBy = $triOptions[$tri];
 
 // Requête des images
 $sql = "
@@ -75,7 +81,7 @@ if ($recherche !== '') {
     $params[] = $motCle;
 }
 
-$sql .= " ORDER BY i.id DESC";
+$sql .= " ORDER BY {$orderBy}";
 
 $stmt = mysqli_prepare($conn, $sql);
 $images = [];
@@ -97,154 +103,161 @@ if ($stmt) {
 
 $totalImages = count($images);
 
+// Puces de filtres actifs
+$baseParams = array_filter([
+    'recherche' => $recherche !== '' ? $recherche : null,
+    'categorie' => $categorieId > 0 ? $categorieId : null,
+    'tri'       => $tri !== 'recent' ? $tri : null,
+], static fn($v) => $v !== null);
+
+$buildRemoveUrl = static function (string $key) use ($baseParams): string {
+    $copy = $baseParams;
+    unset($copy[$key]);
+    return 'galerie.php' . ($copy ? '?' . http_build_query($copy) : '');
+};
+
+$activeFilters = [];
+if ($recherche !== '') {
+    $activeFilters[] = ['label' => 'Recherche : « ' . $recherche . ' »', 'url' => $buildRemoveUrl('recherche')];
+}
+if ($categorieId > 0) {
+    foreach ($categories as $cat) {
+        if ((int)$cat['id'] === $categorieId) {
+            $activeFilters[] = ['label' => 'Catégorie : ' . $cat['nom'], 'url' => $buildRemoveUrl('categorie')];
+            break;
+        }
+    }
+}
+$hasActiveFilters = !empty($activeFilters) || $tri !== 'recent';
+
 $pageTitle = "Galerie | Patrimoine";
 
 include __DIR__ . '/includes/header.php';
 ?>
 
-<main class="bg-slate-50 dark:bg-slate-950 min-h-screen transition-colors duration-300">
+<main class="main-content main-stone">
 
     <!-- INTRODUCTION -->
 
-    <section class="bg-blue-50 dark:bg-slate-900 border-b border-blue-100 dark:border-slate-800 transition-colors duration-300">
+    <section class="catalog-hero">
+        <div class="container-xl catalog-hero-inner">
+            <nav class="catalog-breadcrumb" aria-label="Fil d'Ariane">
+                <a href="index.php">Accueil</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Galerie</span>
+            </nav>
 
-        <div class="max-w-6xl mx-auto px-6 py-16 md:py-20 text-center">
+            <div class="catalog-hero-row">
+                <div>
+                    <p class="section-kicker">Collection photographique</p>
+                    <h1 class="titre-serif catalog-hero-title">
+                        Galerie du patrimoine
+                    </h1>
+                    <p class="catalog-hero-desc">
+                        Découvrez la richesse architecturale et culturelle du Maroc
+                        et de l'Afrique à travers une collection de photographies
+                        consacrées aux monuments historiques.
+                    </p>
+                </div>
 
-            <span class="inline-block text-sm font-semibold tracking-wider uppercase text-cyan-700 dark:text-cyan-400 mb-4">
-                Collection photographique
-            </span>
-
-            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 dark:text-white mb-5">
-                Galerie du patrimoine
-            </h1>
-
-            <p class="max-w-2xl mx-auto text-slate-600 dark:text-slate-300 leading-relaxed text-base md:text-lg">
-                Découvrez la richesse architecturale et culturelle du Maroc
-                et de l'Afrique à travers une collection de photographies
-                consacrées aux monuments historiques.
-            </p>
-
+                <div class="catalog-stat-pill">
+                    <span class="titre-serif catalog-stat-num tabular-nums"><?= $totalImages ?></span>
+                    <span class="catalog-stat-label">
+                        photographie<?= $totalImages > 1 ? 's' : '' ?>
+                    </span>
+                </div>
+            </div>
         </div>
-
     </section>
 
     <!-- GALERIE -->
 
-    <section id="galerie" class="max-w-6xl mx-auto px-6 py-14 md:py-16">
-
-        <!-- EN-TETE -->
-
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-
-            <div>
-
-                <span class="text-cyan-700 dark:text-cyan-400 text-sm font-semibold uppercase tracking-wider">
-                    Explorez notre collection
-                </span>
-
-                <h2 class="text-3xl font-bold text-slate-800 dark:text-white mt-2">
-                    Nos photographies
-                </h2>
-
-                <p class="text-slate-500 dark:text-slate-400 mt-2">
-                    Des lieux historiques, des architectures et des histoires à découvrir.
-                </p>
-
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-5 py-3 transition-colors">
-
-                <span class="text-2xl font-bold text-cyan-700 dark:text-cyan-400">
-                    <?= $totalImages ?>
-                </span>
-
-                <span class="text-sm text-slate-500 dark:text-slate-400 ml-1">
-                    photographie(s)
-                </span>
-
-            </div>
-
-        </div>
+    <section id="galerie" class="container-xl catalog-section">
 
         <!-- RECHERCHE ET FILTRE -->
 
-        <form method="GET" action="galerie.php"
-              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-9 transition-colors duration-300">
+        <form method="GET" action="galerie.php" class="filter-panel catalog-filter-panel">
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="galerie-filter-grid">
 
                 <!-- RECHERCHE -->
 
-                <div class="md:col-span-2">
-
-                    <label for="recherche"
-                           class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                <div>
+                    <label for="recherche" class="form-label-sm">
                         Rechercher
                     </label>
-
-                    <input
-                        type="search"
-                        id="recherche"
-                        name="recherche"
-                        value="<?= e($recherche) ?>"
-                        placeholder="Nom du monument, ville ou pays..."
-                        class="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 dark:focus:ring-cyan-900 transition"
-                    >
-
+                    <div class="catalog-search-wrap">
+                        <svg class="icon-sm catalog-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                            <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
+                        </svg>
+                        <input
+                            type="search"
+                            id="recherche"
+                            name="recherche"
+                            value="<?= e($recherche) ?>"
+                            placeholder="Nom du monument, ville ou pays…"
+                            class="form-control catalog-search-input"
+                        >
+                    </div>
                 </div>
 
                 <!-- CATEGORIE -->
 
                 <div>
-
-                    <label for="categorie"
-                           class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                    <label for="categorie" class="form-label-sm">
                         Catégorie
                     </label>
-
-                    <select
-                        name="categorie"
-                        id="categorie"
-                        class="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 dark:focus:ring-cyan-900 transition"
-                    >
-
+                    <select name="categorie" id="categorie" class="form-control">
                         <option value="0">Toutes les catégories</option>
-
                         <?php foreach ($categories as $cat): ?>
-
                             <option
                                 value="<?= (int)$cat['id'] ?>"
                                 <?= $categorieId === (int)$cat['id'] ? 'selected' : '' ?>
                             >
                                 <?= e($cat['nom']) ?>
                             </option>
-
                         <?php endforeach; ?>
-
                     </select>
+                </div>
 
+                <!-- TRI -->
+
+                <div>
+                    <label for="tri" class="form-label-sm">
+                        Trier par
+                    </label>
+                    <select name="tri" id="tri" class="form-control" onchange="this.form.submit()">
+                        <option value="recent" <?= $tri === 'recent' ? 'selected' : '' ?>>Plus récentes</option>
+                        <option value="ancien" <?= $tri === 'ancien' ? 'selected' : '' ?>>Plus anciennes</option>
+                        <option value="az" <?= $tri === 'az' ? 'selected' : '' ?>>Monument (A → Z)</option>
+                    </select>
                 </div>
 
             </div>
 
-            <!-- BOUTONS -->
+            <div class="catalog-filter-foot">
+                <div class="filter-actions" style="margin-top: 0;">
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        Appliquer les filtres
+                    </button>
+                    <?php if ($hasActiveFilters): ?>
+                        <a href="galerie.php" class="btn btn-sm btn-outline">
+                            Réinitialiser
+                        </a>
+                    <?php endif; ?>
+                </div>
 
-            <div class="flex flex-wrap gap-3 mt-5">
-
-                <button
-                    type="submit"
-                    class="px-6 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition-colors"
-                >
-                    Rechercher
-                </button>
-
-                <a
-                    href="galerie.php"
-                    class="px-6 py-3 rounded-lg border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold transition-colors"
-                >
-                    Réinitialiser
-                </a>
-
+                <?php if (!empty($activeFilters)): ?>
+                    <div class="active-filters" aria-label="Filtres actifs">
+                        <?php foreach ($activeFilters as $af): ?>
+                            <a href="<?= e($af['url']) ?>" class="active-filter-chip" title="Retirer ce filtre">
+                                <span><?= e($af['label']) ?></span>
+                                <span aria-hidden="true">&times;</span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
         </form>
@@ -253,40 +266,43 @@ include __DIR__ . '/includes/header.php';
 
         <?php if ($totalImages > 0): ?>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="cards-grid-3">
 
-                <?php foreach ($images as $image): ?>
+                <?php foreach ($images as $idx => $image): ?>
 
-                    <article class="group bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md dark:hover:shadow-black/20 transition-all duration-300">
+                    <article class="home-monument-card">
 
-                        <!-- IMAGE -->
-
-                        <div class="relative h-64 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <div class="home-monument-thumb">
 
                             <img
                                 src="<?= e($image['chemin']) ?>"
                                 alt="<?= e($image['legende'] ?: $image['titre']) ?>"
                                 loading="lazy"
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
+                                style="cursor: pointer;"
+                                data-index="<?= $idx ?>"
+                                data-title="<?= e($image['titre']) ?>"
+                                data-place="<?= e($image['ville']) ?>, <?= e($image['pays']) ?>"
+                                data-legend="<?= e($image['legende'] ?: '') ?>"
+                                data-fiche="fiche.php?id=<?= (int)$image['monument_id'] ?>"
                                 onclick="ouvrirImage(this)"
                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                             >
 
-                            <div class="hidden absolute inset-0 flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
+                            <div class="hidden home-monument-empty" style="position: absolute; inset: 0;">
                                 Image indisponible
                             </div>
 
-                            <span class="absolute top-4 left-4 px-3 py-1.5 rounded-md bg-white/95 dark:bg-slate-900/95 text-cyan-800 dark:text-cyan-400 text-xs font-semibold shadow-sm">
+                            <span class="home-monument-badge">
                                 <?= e($image['categorie']) ?>
                             </span>
 
                             <button
                                 type="button"
                                 onclick="ouvrirImageDepuisCarte(this)"
-                                class="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-md hover:bg-cyan-600 hover:text-white transition-colors flex items-center justify-center"
-                                aria-label="Agrandir l'image"
+                                class="zoom-btn"
+                                aria-label="Agrandir <?= e($image['titre']) ?>"
                             >
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
                                           stroke-width="2"
                                           stroke-linecap="round"
@@ -296,33 +312,29 @@ include __DIR__ . '/includes/header.php';
 
                         </div>
 
-                        <!-- INFORMATIONS -->
+                        <div class="home-monument-body">
 
-                        <div class="p-5">
-
-                            <p class="text-xs font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 mb-2">
-                                <?= e($image['pays']) ?> · <?= e($image['ville']) ?>
+                            <p class="home-monument-meta catalog-card-location">
+                                <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" stroke-width="1.8"/>
+                                    <circle cx="12" cy="10" r="2.5" stroke-width="1.8"/>
+                                </svg>
+                                <span><?= e($image['ville']) ?>, <?= e($image['pays']) ?></span>
                             </p>
 
-                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-3">
-                                <?= e($image['titre']) ?>
-                            </h3>
-
-                            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-5 line-clamp-2">
-                                <?= e($image['legende'] ?: $image['description']) ?>
-                            </p>
-
-                            <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
-
-                                <a
-                                    href="fiche.php?id=<?= (int)$image['monument_id'] ?>"
-                                    class="inline-flex items-center gap-2 text-sm font-semibold text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-300 transition-colors"
-                                >
-                                    Découvrir le monument
-                                    <span>→</span>
+                            <h2 class="titre-serif home-monument-title">
+                                <a href="fiche.php?id=<?= (int)$image['monument_id'] ?>">
+                                    <?= e($image['titre']) ?>
                                 </a>
+                            </h2>
 
-                            </div>
+                            <p class="home-monument-desc line-clamp-2">
+                                <?= e($image['legende'] ?: strip_tags($image['description'] ?? '')) ?>
+                            </p>
+
+                            <a href="fiche.php?id=<?= (int)$image['monument_id'] ?>" class="home-monument-link">
+                                Découvrir la fiche <span aria-hidden="true">&rarr;</span>
+                            </a>
 
                         </div>
 
@@ -336,30 +348,25 @@ include __DIR__ . '/includes/header.php';
 
             <!-- AUCUN RESULTAT -->
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-12 text-center transition-colors">
+            <div class="empty-panel">
 
-                <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-blue-50 dark:bg-slate-800 flex items-center justify-center">
-
-                    <svg class="w-8 h-8 text-cyan-600 dark:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="empty-icon-circle">
+                    <svg class="icon-xl" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <rect x="3" y="3" width="18" height="18" rx="2" stroke-width="1.8"/>
                         <circle cx="8.5" cy="8.5" r="1.5" stroke-width="1.8"/>
                         <path d="m21 15-5-5L5 21" stroke-width="1.8"/>
                     </svg>
-
                 </div>
 
-                <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2">
+                <h2 class="titre-serif empty-title">
                     Aucune photographie trouvée
-                </h3>
+                </h2>
 
-                <p class="text-slate-500 dark:text-slate-400 mb-6">
-                    Aucune image ne correspond à votre recherche.
+                <p class="empty-desc">
+                    Aucune image ne correspond à votre recherche actuelle.
                 </p>
 
-                <a
-                    href="galerie.php"
-                    class="inline-block px-6 py-3 rounded-lg bg-cyan-600 text-white font-semibold hover:bg-cyan-700 transition-colors"
-                >
+                <a href="galerie.php" class="btn btn-primary">
                     Voir toutes les photographies
                 </a>
 
@@ -371,28 +378,28 @@ include __DIR__ . '/includes/header.php';
 
     <!-- BANDEAU FINAL -->
 
-    <section class="bg-blue-50 dark:bg-slate-900 border-y border-blue-100 dark:border-slate-800 transition-colors duration-300">
+    <section class="container-xl cta-wrapper">
+        <div class="cta-dark-card">
+            <div class="cta-dark-copy">
+                <p class="cta-dark-kicker">Explorer davantage</p>
+                <h2 class="titre-serif cta-dark-title">
+                    Le patrimoine, une richesse à préserver
+                </h2>
+                <p class="cta-dark-text">
+                    Chaque monument raconte une partie de notre histoire.
+                    Découvrez notre catalogue complet pour approfondir vos connaissances.
+                </p>
+            </div>
 
-        <div class="max-w-6xl mx-auto px-6 py-14 text-center">
-
-            <h2 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-white mb-4">
-                Le patrimoine, une richesse à préserver
-            </h2>
-
-            <p class="max-w-2xl mx-auto text-slate-600 dark:text-slate-300 leading-relaxed mb-7">
-                Chaque monument raconte une partie de notre histoire.
-                Découvrez notre catalogue pour approfondir vos connaissances.
-            </p>
-
-            <a
-                href="catalogue.php"
-                class="inline-block px-7 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition-colors"
-            >
-                Explorer le catalogue
-            </a>
-
+            <div class="cta-dark-actions">
+                <a href="catalogue.php" class="btn btn-white">
+                    Explorer le catalogue
+                </a>
+                <a href="contact.php" class="btn cta-btn-ghost">
+                    Nous contacter
+                </a>
+            </div>
         </div>
-
     </section>
 
 </main>
@@ -401,70 +408,142 @@ include __DIR__ . '/includes/header.php';
 
 <div
     id="imageModal"
-    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/90 p-4"
+    class="lightbox-modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Visionneuse d'image"
     onclick="fermerImage(event)"
 >
 
     <button
         type="button"
         onclick="fermerImage()"
-        class="absolute top-5 right-6 text-white text-4xl hover:text-cyan-300 transition"
+        class="lightbox-close"
         aria-label="Fermer"
     >
         &times;
     </button>
 
-    <img
-        id="imageAgrandie"
-        src=""
-        alt="Photographie agrandie"
-        class="max-w-full max-h-[85vh] object-contain rounded-lg"
+    <button
+        type="button"
+        id="lightboxPrev"
+        onclick="naviguerImage(-1)"
+        class="lightbox-nav lightbox-prev"
+        aria-label="Image précédente"
     >
+        &#8249;
+    </button>
+
+    <figure class="lightbox-figure" onclick="event.stopPropagation()">
+        <img
+            id="imageAgrandie"
+            src=""
+            alt="Photographie agrandie"
+            class="lightbox-img"
+        >
+        <figcaption class="lightbox-caption">
+            <div>
+                <p id="lightboxTitle" class="titre-serif lightbox-caption-title"></p>
+                <p id="lightboxMeta" class="lightbox-caption-meta"></p>
+            </div>
+            <a id="lightboxFiche" href="#" class="btn btn-sm btn-white">
+                Voir la fiche
+            </a>
+        </figcaption>
+    </figure>
+
+    <button
+        type="button"
+        id="lightboxNext"
+        onclick="naviguerImage(1)"
+        class="lightbox-nav lightbox-next"
+        aria-label="Image suivante"
+    >
+        &#8250;
+    </button>
 
 </div>
 
 <script>
-    function ouvrirImage(img) {
-        const modal = document.getElementById('imageModal');
-        const imageAgrandie = document.getElementById('imageAgrandie');
+    (function () {
+        const galleryImages = Array.from(document.querySelectorAll('#galerie img[data-index]'));
+        let currentIndex = -1;
 
-        imageAgrandie.src = img.src;
-        imageAgrandie.alt = img.alt;
+        function renderLightbox(idx) {
+            const visibleImages = galleryImages.filter(img => img.style.display !== 'none');
+            if (!visibleImages.length) return;
 
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+            currentIndex = (idx + visibleImages.length) % visibleImages.length;
+            const img = visibleImages[currentIndex];
 
-        document.body.style.overflow = 'hidden';
-    }
+            const modal = document.getElementById('imageModal');
+            const imageAgrandie = document.getElementById('imageAgrandie');
+            const titleEl = document.getElementById('lightboxTitle');
+            const metaEl = document.getElementById('lightboxMeta');
+            const ficheEl = document.getElementById('lightboxFiche');
+            const prevBtn = document.getElementById('lightboxPrev');
+            const nextBtn = document.getElementById('lightboxNext');
 
-    function ouvrirImageDepuisCarte(button) {
-        const img = button.closest('article').querySelector('img');
+            imageAgrandie.src = img.src;
+            imageAgrandie.alt = img.alt;
+            titleEl.textContent = img.dataset.title || '';
 
-        if (img && img.style.display !== 'none') {
-            ouvrirImage(img);
+            const parts = [img.dataset.place, img.dataset.legend].filter(Boolean);
+            metaEl.textContent = parts.join(' — ');
+            ficheEl.href = img.dataset.fiche || '#';
+
+            const showNav = visibleImages.length > 1;
+            prevBtn?.classList.toggle('hidden', !showNav);
+            nextBtn?.classList.toggle('hidden', !showNav);
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
         }
-    }
 
-    function fermerImage(event) {
-        if (event && event.target.id !== 'imageModal') {
-            return;
-        }
+        window.ouvrirImage = function (img) {
+            const visibleImages = galleryImages.filter(el => el.style.display !== 'none');
+            const idx = visibleImages.indexOf(img);
+            renderLightbox(idx >= 0 ? idx : 0);
+        };
 
-        const modal = document.getElementById('imageModal');
-        const imageAgrandie = document.getElementById('imageAgrandie');
+        window.ouvrirImageDepuisCarte = function (button) {
+            const img = button.closest('article')?.querySelector('img[data-index]');
+            if (img && img.style.display !== 'none') {
+                window.ouvrirImage(img);
+            }
+        };
 
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        window.naviguerImage = function (delta) {
+            if (currentIndex < 0) return;
+            renderLightbox(currentIndex + delta);
+        };
 
-        imageAgrandie.src = '';
-        document.body.style.overflow = '';
-    }
+        window.fermerImage = function (event) {
+            if (event && event.target.id !== 'imageModal') {
+                return;
+            }
+            const modal = document.getElementById('imageModal');
+            const imageAgrandie = document.getElementById('imageAgrandie');
 
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-            fermerImage();
-        }
-    });
+            modal.classList.add('hidden');
+            imageAgrandie.src = '';
+            document.body.style.overflow = '';
+            currentIndex = -1;
+        };
+
+        document.addEventListener('keydown', function (event) {
+            const modal = document.getElementById('imageModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+
+            if (event.key === 'Escape') {
+                window.fermerImage();
+            } else if (event.key === 'ArrowLeft') {
+                window.naviguerImage(-1);
+            } else if (event.key === 'ArrowRight') {
+                window.naviguerImage(1);
+            }
+        });
+    })();
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

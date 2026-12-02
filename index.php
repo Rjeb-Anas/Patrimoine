@@ -2,12 +2,6 @@
 
 require_once __DIR__ . '/includes/config.php';
 
-// Fonction de sécurisation
-function e($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
 // =====================================
 // STATISTIQUES
 // =====================================
@@ -114,151 +108,236 @@ require_once __DIR__ . '/includes/header.php';
 
 ?>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<!-- OUVERTURE MODERNE CINÉMATIQUE (index.php) -->
+<div id="homeLoader" class="home-loader" aria-hidden="true">
+    <div class="home-loader-inner">
+        <div class="home-loader-mark">
+            <?php renderPatrimoineLogoMark('home-loader-svg'); ?>
+        </div>
+        <div class="home-loader-brand">
+            <span class="brand-wordmark home-loader-wordmark">Patrimoine</span>
+            <span class="home-loader-tagline">Architecture &amp; Mémoire</span>
+        </div>
+        <div class="home-loader-meter">
+            <div class="home-loader-track">
+                <div id="homeLoaderBar" class="home-loader-bar"></div>
+            </div>
+            <div class="home-loader-meta">
+                <span>Collection historique</span>
+                <span id="homeLoaderPct" class="home-loader-pct tabular-nums">00%</span>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var root = document.documentElement;
+        var loader = document.getElementById('homeLoader');
+        var pctEl = document.getElementById('homeLoaderPct');
+        var barEl = document.getElementById('homeLoaderBar');
+        if (!loader) return;
 
-<style>
-    .titre-serif {
-        font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-        letter-spacing: -0.015em;
-        font-weight: 600;
-    }
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            loader.remove();
+            return;
+        }
 
-    /* Focus clavier visible */
-    main a:focus-visible {
-        outline: 2px solid #0e7490;
-        outline-offset: 3px;
-        border-radius: 6px;
-    }
+        root.classList.add('home-intro-pending');
 
-    /* Un seul moment animé : l'apparition du hero au chargement */
-    @keyframes entree {
-        from { opacity: 0; transform: translateY(14px); }
-        to   { opacity: 1; transform: none; }
-    }
-    .hero-entree > * {
-        opacity: 0;
-        animation: entree .7s cubic-bezier(.2, .7, .2, 1) forwards;
-    }
-    .hero-entree > *:nth-child(2) { animation-delay: .08s; }
-    .hero-entree > *:nth-child(3) { animation-delay: .16s; }
-    .hero-entree > *:nth-child(4) { animation-delay: .24s; }
+        var finished = false;
+        function revealPage() {
+            if (finished) return;
+            finished = true;
+            loader.classList.add('is-leaving');
+            root.classList.remove('home-intro-pending');
+            root.classList.add('home-intro-ready');
+            setTimeout(function () {
+                loader.remove();
+            }, 800);
+        }
 
-    #progression { transform-origin: 0 50%; transform: scaleX(0); }
-    details > summary { list-style: none; }
-    details > summary::-webkit-details-marker { display: none; }
-    details[open] .faq-icone { transform: rotate(45deg); }
-    .faq-icone { transition: transform .2s; }
+        var duration = 680;
+        var start = null;
 
-    @media (prefers-reduced-motion: reduce) {
-        .hero-entree > * { animation: none; opacity: 1; }
-        main * { transition-duration: .01ms !important; }
-    }
-</style>
+        function tick(now) {
+            if (start === null) start = now;
+            var p = Math.min((now - start) / duration, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            var val = Math.round(eased * 100);
+            if (pctEl) pctEl.textContent = (val < 10 ? '0' : '') + val + '%';
+            if (barEl) barEl.style.transform = 'scaleX(' + eased.toFixed(4) + ')';
 
-<main class="flex-1 bg-stone-50 dark:bg-slate-950">
+            if (p < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                setTimeout(revealPage, 90);
+            }
+        }
+
+        requestAnimationFrame(tick);
+        setTimeout(revealPage, 1600);
+    })();
+</script>
+
+<main class="main-content main-stone">
 
     <!-- =====================================
          HERO
     ====================================== -->
-    <section class="border-b border-stone-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8
-                    py-14 md:py-20
-                    grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <section class="hero-section hero-section--intro">
+        <div class="container-xl hero-grid">
 
-            <div class="lg:col-span-6 hero-entree">
+            <div class="hero-col hero-entree">
 
-                <p class="text-sm font-medium text-cyan-800 dark:text-cyan-400">
+                <p class="hero-eyebrow">
+                    <span class="hero-eyebrow-dot" aria-hidden="true"></span>
                     Catalogue du patrimoine historique
                 </p>
 
-                <h1 class="titre-serif mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]
-                           leading-[1.08] text-slate-900 dark:text-white">
+                <h1 class="titre-serif hero-title">
                     Les monuments qui racontent notre histoire
                 </h1>
 
-                <p class="mt-6 text-lg leading-relaxed max-w-xl
-                          text-slate-600 dark:text-slate-400">
+                <p class="hero-lead">
                     Parcourez des fiches documentées sur les lieux historiques
                     et les trésors architecturaux, classés par catégorie,
                     ville et pays.
                 </p>
 
-                <form action="catalogue.php" method="get" role="search"
-                      class="mt-8 flex max-w-xl rounded-lg overflow-hidden
-                             border border-slate-300 dark:border-slate-700
-                             bg-white dark:bg-slate-900 shadow-sm
-                             focus-within:ring-2 focus-within:ring-cyan-700">
+                <form action="catalogue.php" method="get" role="search" class="hero-search">
                     <label for="recherche" class="sr-only">Rechercher un monument</label>
-                    <input id="recherche" type="search" name="q"
-                           placeholder="Rechercher un monument, une ville…"
-                           class="flex-1 min-w-0 px-4 py-3 bg-transparent outline-none
-                                  text-slate-900 dark:text-white
-                                  placeholder:text-slate-400">
-                    <button type="submit"
-                            class="px-5 bg-cyan-800 hover:bg-cyan-900 text-white
-                                   font-semibold transition-colors">
+                    <svg class="icon-md hero-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                        <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
+                    </svg>
+                    <input id="recherche" type="search" name="recherche"
+                           placeholder="Rechercher un monument, une ville, un pays…"
+                           class="hero-search-input">
+                    <button type="submit" class="hero-search-btn">
                         Rechercher
                     </button>
                 </form>
 
-                <div class="flex flex-wrap gap-3 mt-4">
-                    <a href="catalogue.php"
-                       class="inline-flex items-center px-6 py-3 rounded-md
-                              bg-cyan-800 hover:bg-cyan-900 text-white
-                              font-semibold shadow-sm transition-colors">
-                        Parcourir le catalogue
+                <div class="hero-actions">
+                    <a href="catalogue.php" class="btn btn-primary">
+                        <span>Parcourir le catalogue</span>
+                        <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
+                        </svg>
                     </a>
-                    <a href="galerie.php"
-                       class="inline-flex items-center px-6 py-3 rounded-md
-                              border border-slate-300 dark:border-slate-700
-                              text-slate-800 dark:text-slate-200
-                              hover:bg-white dark:hover:bg-slate-900
-                              font-semibold transition-colors">
+                    <a href="galerie.php" class="btn btn-surface">
                         Voir la galerie
                     </a>
                 </div>
             </div>
 
-            <!-- Monument en vedette : le dernier ajouté -->
-            <div class="lg:col-span-6">
-                <?php if ($vedette): ?>
-                    <a href="fiche.php?id=<?= (int) $vedette['id'] ?>"
-                       class="group relative block rounded-xl overflow-hidden
-                              bg-slate-200 dark:bg-slate-800
-                              aspect-[4/3] shadow-lg">
+            <!-- Slider monuments en vedette -->
+            <div class="hero-col hero-visual-entree">
+                <?php
+                $slides = array_values(array_filter($monuments, static fn($m) => !empty($m['image'])));
+                if (empty($slides)) {
+                    $slides = $monuments;
+                }
+                $totalSlides = count($slides);
+                ?>
+                <?php if ($totalSlides > 0): ?>
+                    <div
+                        id="heroSlider"
+                        class="hero-slider"
+                        role="region"
+                        aria-roledescription="carousel"
+                        aria-label="Monuments à la une"
+                        tabindex="0"
+                    >
+                        <div id="heroSliderTrack" class="hero-slider-track">
+                            <?php foreach ($slides as $idx => $slide): ?>
+                                <a
+                                    href="fiche.php?id=<?= (int) $slide['id'] ?>"
+                                    class="featured-card hero-slide"
+                                    aria-label="<?= e($slide['titre']) ?>"
+                                >
+                                    <?php if (!empty($slide['image'])): ?>
+                                        <img src="<?= e($slide['image']) ?>"
+                                             alt="<?= e($slide['titre']) ?>"
+                                             <?= $idx > 0 ? 'loading="lazy"' : '' ?>>
+                                    <?php endif; ?>
 
-                        <?php if (!empty($vedette['image'])): ?>
-                            <img src="<?= e($vedette['image']) ?>"
-                                 alt="<?= e($vedette['titre']) ?>"
-                                 class="absolute inset-0 w-full h-full object-cover
-                                        transition-transform duration-700
-                                        group-hover:scale-[1.03]">
-                        <?php endif; ?>
+                                    <div class="featured-overlay"></div>
 
-                        <div class="absolute inset-0 bg-gradient-to-t
-                                    from-slate-950/85 via-slate-950/20 to-transparent"></div>
+                                    <div class="featured-badge-top">
+                                        <span class="featured-pill">
+                                            À la une
+                                            <?php if (!empty($slide['categorie'])): ?>
+                                                · <?= e($slide['categorie']) ?>
+                                            <?php endif; ?>
+                                        </span>
+                                        <?php if ($totalSlides > 1): ?>
+                                            <span class="hero-slide-counter tabular-nums">
+                                                <?= $idx + 1 ?> / <?= $totalSlides ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
 
-                        <div class="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
-                            <p class="text-sm text-cyan-200">
-                                Dernier ajout
-                                <?php if (!empty($vedette['categorie'])): ?>
-                                    — <?= e($vedette['categorie']) ?>
-                                <?php endif; ?>
-                            </p>
-                            <h2 class="titre-serif text-2xl sm:text-3xl text-white mt-1">
-                                <?= e($vedette['titre']) ?>
-                            </h2>
-                            <p class="text-sm text-slate-200 mt-2">
-                                <?= e($vedette['ville'] ?? '') ?><?= !empty($vedette['pays']) ? ', ' . e($vedette['pays']) : '' ?>
-                            </p>
+                                    <div class="featured-content">
+                                        <h2 class="titre-serif featured-title">
+                                            <?= e($slide['titre']) ?>
+                                        </h2>
+                                        <div class="featured-footer">
+                                            <p class="featured-place">
+                                                <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"/>
+                                                    <circle cx="12" cy="11" r="2.2" stroke-width="2"/>
+                                                </svg>
+                                                <span><?= e($slide['ville'] ?? '') ?><?= !empty($slide['pays']) ? ', ' . e($slide['pays']) : '' ?></span>
+                                            </p>
+                                            <span class="featured-cta">
+                                                Découvrir <span aria-hidden="true">&rarr;</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
+                            <?php endforeach; ?>
                         </div>
-                    </a>
+
+                        <?php if ($totalSlides > 1): ?>
+                            <button
+                                type="button"
+                                id="heroSliderPrev"
+                                class="hero-slider-btn hero-slider-prev"
+                                aria-label="Monument précédent"
+                            >
+                                <svg class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 18-6-6 6-6"/>
+                                </svg>
+                            </button>
+
+                            <button
+                                type="button"
+                                id="heroSliderNext"
+                                class="hero-slider-btn hero-slider-next"
+                                aria-label="Monument suivant"
+                            >
+                                <svg class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 18 6-6-6-6"/>
+                                </svg>
+                            </button>
+
+                            <div class="hero-slider-dots" role="tablist" aria-label="Choisir un monument">
+                                <?php foreach ($slides as $idx => $slide): ?>
+                                    <button
+                                        type="button"
+                                        class="hero-slider-dot <?= $idx === 0 ? 'is-active' : '' ?>"
+                                        data-slide="<?= $idx ?>"
+                                        role="tab"
+                                        aria-selected="<?= $idx === 0 ? 'true' : 'false' ?>"
+                                        aria-label="Afficher <?= e($slide['titre']) ?>"
+                                    ></button>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 <?php else: ?>
-                    <div class="aspect-[4/3] rounded-xl bg-slate-200 dark:bg-slate-800
-                                flex items-center justify-center
-                                text-sm text-slate-500 dark:text-slate-400">
+                    <div class="featured-empty">
                         Aucun monument à afficher pour le moment.
                     </div>
                 <?php endif; ?>
@@ -270,11 +349,8 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          STATISTIQUES
     ====================================== -->
-    <section class="bg-white dark:bg-slate-900
-                    border-b border-stone-200 dark:border-slate-800"
-             aria-label="Chiffres clés">
-        <dl class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-10
-                   grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6">
+    <section class="stats-band stats-band--intro" aria-label="Chiffres clés">
+        <dl class="container-xl stats-band-grid">
 
             <?php
             $stats = [
@@ -285,14 +361,12 @@ require_once __DIR__ . '/includes/header.php';
             ];
             foreach ($stats as [$libelle, $valeur]):
             ?>
-                <div class="lg:border-l lg:first:border-l-0 lg:pl-8 lg:first:pl-0
-                            border-stone-200 dark:border-slate-800">
-                    <dd class="titre-serif text-4xl text-slate-900 dark:text-white
-                               tabular-nums"
+                <div class="stats-band-item">
+                    <dd class="titre-serif stats-band-value tabular-nums"
                         data-compteur="<?= (int) $valeur ?>">
                         <?= (int) $valeur ?>
                     </dd>
-                    <dt class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    <dt class="stats-band-label">
                         <?= e($libelle) ?>
                     </dt>
                 </div>
@@ -304,37 +378,37 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          PRÉSENTATION
     ====================================== -->
-    <section class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-20">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+    <section class="container-xl home-section">
+        <div class="presentation-grid">
 
-            <div class="lg:col-span-5">
-                <h2 class="titre-serif text-3xl sm:text-4xl leading-tight
-                           text-slate-900 dark:text-white">
+            <div class="presentation-intro">
+                <p class="section-kicker">Notre démarche</p>
+                <h2 class="titre-serif section-heading">
                     Préserver l'histoire, la rendre accessible
                 </h2>
-                <p class="mt-5 leading-relaxed text-slate-600 dark:text-slate-400 max-w-md">
+                <p class="hero-lead">
                     Patrimoine rassemble des monuments historiques dans un
                     catalogue clair : chaque fiche présente le lieu, son
                     contexte et sa valeur culturelle.
                 </p>
             </div>
 
-            <div class="lg:col-span-7 grid sm:grid-cols-2 gap-x-10 gap-y-8">
+            <div class="presentation-values valeurs-grid">
                 <?php
                 $valeurs = [
-                    ['Histoire', 'Des siècles de mémoire, documentés fiche par fiche.'],
-                    ['Culture', 'Des traditions et savoir-faire à transmettre.'],
-                    ['Architecture', 'Un héritage bâti à observer de près.'],
-                    ['Découverte', 'Filtrez par catégorie, ville ou pays.'],
+                    ['01', 'Histoire', 'Des siècles de mémoire, documentés fiche par fiche.'],
+                    ['02', 'Culture', 'Des traditions et savoir-faire à transmettre.'],
+                    ['03', 'Architecture', 'Un héritage bâti à observer de près.'],
+                    ['04', 'Découverte', 'Filtrez par catégorie, ville ou pays.'],
                 ];
-                foreach ($valeurs as [$titre, $texte]):
+                foreach ($valeurs as [$num, $titre, $texte]):
                 ?>
-                    <div class="border-l-2 border-cyan-700 dark:border-cyan-500 pl-5">
-                        <h3 class="font-semibold text-lg text-slate-900 dark:text-white">
+                    <div class="valeur-item">
+                        <span class="valeur-num tabular-nums"><?= e($num) ?></span>
+                        <h3 class="valeur-title">
                             <?= e($titre) ?>
                         </h3>
-                        <p class="text-sm leading-relaxed mt-1.5
-                                  text-slate-600 dark:text-slate-400">
+                        <p class="valeur-text">
                             <?= e($texte) ?>
                         </p>
                     </div>
@@ -347,47 +421,36 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          CATÉGORIES
     ====================================== -->
-    <section class="bg-white dark:bg-slate-900
-                    border-y border-stone-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-20">
+    <section class="home-surface-band">
+        <div class="container-xl home-section">
 
-            <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <div class="section-header-row">
                 <div>
-                    <h2 class="titre-serif text-3xl text-slate-900 dark:text-white">
+                    <p class="section-kicker">Thématiques</p>
+                    <h2 class="titre-serif section-heading">
                         Parcourir par catégorie
                     </h2>
-                    <p class="text-slate-500 dark:text-slate-400 mt-2">
+                    <p class="section-sub">
                         Explorez le patrimoine selon différents thèmes.
                     </p>
                 </div>
-                <a href="catalogue.php"
-                   class="text-sm font-semibold text-cyan-800 dark:text-cyan-400 hover:underline">
-                    Toutes les catégories
+                <a href="catalogue.php" class="section-link">
+                    Toutes les catégories <span aria-hidden="true">&rarr;</span>
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4
-                        border border-stone-200 dark:border-slate-800
-                        rounded-xl overflow-hidden
-                        divide-y sm:divide-y-0 sm:divide-x lg:divide-x
-                        divide-stone-200 dark:divide-slate-800">
+            <div class="categories-box">
 
                 <?php if ($resultCategories && mysqli_num_rows($resultCategories) > 0): ?>
                     <?php while ($categorie = mysqli_fetch_assoc($resultCategories)): ?>
 
-                        <a href="catalogue.php?categorie=<?= (int) $categorie['id'] ?>"
-                           class="group flex flex-col p-6 min-h-[13rem]
-                                  hover:bg-stone-50 dark:hover:bg-slate-800/60
-                                  transition-colors">
+                        <a href="catalogue.php?categorie=<?= (int) $categorie['id'] ?>" class="category-tile">
 
-                            <h3 class="titre-serif text-xl text-slate-900 dark:text-white
-                                       group-hover:text-cyan-800
-                                       dark:group-hover:text-cyan-400 transition-colors">
+                            <h3 class="titre-serif category-tile-title">
                                 <?= e($categorie['nom']) ?>
                             </h3>
 
-                            <p class="text-sm leading-relaxed mt-3 flex-1
-                                      text-slate-500 dark:text-slate-400">
+                            <p class="category-tile-desc">
                                 <?= e(mb_strimwidth(
                                     $categorie['description'] ?? '',
                                     0,
@@ -397,16 +460,18 @@ require_once __DIR__ . '/includes/header.php';
                                 )) ?>
                             </p>
 
-                            <p class="text-sm font-semibold mt-5
-                                      text-cyan-800 dark:text-cyan-400">
-                                <?= (int) $categorie['total'] ?>
-                                monument<?= (int) $categorie['total'] > 1 ? 's' : '' ?>
-                            </p>
+                            <div class="category-tile-foot">
+                                <span class="category-tile-count">
+                                    <?= (int) $categorie['total'] ?>
+                                    monument<?= (int) $categorie['total'] > 1 ? 's' : '' ?>
+                                </span>
+                                <span class="category-tile-arrow" aria-hidden="true">&rarr;</span>
+                            </div>
                         </a>
 
                     <?php endwhile; ?>
                 <?php else: ?>
-                    <p class="p-6 text-slate-500 dark:text-slate-400">
+                    <p class="category-tile-desc">
                         Aucune catégorie disponible.
                     </p>
                 <?php endif; ?>
@@ -419,32 +484,37 @@ require_once __DIR__ . '/includes/header.php';
          VILLES
     ====================================== -->
     <?php if ($resultVilles && mysqli_num_rows($resultVilles) > 0): ?>
-    <section class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-20">
-        <h2 class="titre-serif text-3xl text-slate-900 dark:text-white">
-            Villes à explorer
-        </h2>
-        <p class="text-slate-500 dark:text-slate-400 mt-2 mb-8">
-            Les destinations qui comptent le plus de monuments.
-        </p>
+    <section class="container-xl home-section-top">
+        <div class="section-header-row">
+            <div>
+                <p class="section-kicker">Destinations</p>
+                <h2 class="titre-serif section-heading">
+                    Villes à explorer
+                </h2>
+                <p class="section-sub">
+                    Les destinations qui comptent le plus de monuments.
+                </p>
+            </div>
+            <a href="catalogue.php" class="section-link">
+                Voir le catalogue <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
 
-        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
+        <ul class="cities-list">
             <?php while ($ville = mysqli_fetch_assoc($resultVilles)): ?>
-                <li class="border-t border-stone-200 dark:border-slate-800">
-                    <a href="catalogue.php?ville=<?= (int) $ville['id'] ?>"
-                       class="group flex items-baseline justify-between gap-4 py-5">
-                        <span>
-                            <span class="titre-serif text-xl text-slate-900 dark:text-white
-                                         group-hover:text-cyan-800 dark:group-hover:text-cyan-400
-                                         transition-colors">
+                <li class="city-row">
+                    <a href="catalogue.php?ville=<?= (int) $ville['id'] ?>" class="city-link">
+                        <span class="city-main">
+                            <span class="titre-serif city-name">
                                 <?= e($ville['nom']) ?>
                             </span>
                             <?php if (!empty($ville['pays'])): ?>
-                                <span class="block text-sm text-slate-500 dark:text-slate-400">
+                                <span class="city-country">
                                     <?= e($ville['pays']) ?>
                                 </span>
                             <?php endif; ?>
                         </span>
-                        <span class="text-sm font-semibold text-cyan-800 dark:text-cyan-400 whitespace-nowrap">
+                        <span class="city-count">
                             <?= (int) $ville['total'] ?> monument<?= (int) $ville['total'] > 1 ? 's' : '' ?>
                         </span>
                     </a>
@@ -458,85 +528,72 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          DERNIERS MONUMENTS
     ====================================== -->
-    <section class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-20">
+    <section class="container-xl home-section">
 
-        <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
+        <div class="section-header-row">
             <div>
-                <h2 class="titre-serif text-3xl text-slate-900 dark:text-white">
+                <p class="section-kicker">Collection récente</p>
+                <h2 class="titre-serif section-heading">
                     Derniers monuments ajoutés
                 </h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-2">
+                <p class="section-sub">
                     Les fiches les plus récentes du catalogue.
                 </p>
             </div>
-            <a href="catalogue.php"
-               class="text-sm font-semibold text-cyan-800 dark:text-cyan-400 hover:underline">
-                Voir tout le catalogue
+            <a href="catalogue.php" class="section-link">
+                Voir tout le catalogue <span aria-hidden="true">&rarr;</span>
             </a>
         </div>
 
         <?php if (count($cats) > 1): ?>
-            <div class="flex flex-wrap gap-2 mb-8" role="group" aria-label="Filtrer par catégorie">
-                <button type="button" data-filtre="*" aria-pressed="true"
-                        class="filtre px-4 py-1.5 rounded-full text-sm font-medium border transition-colors">
+            <div class="filter-pills" role="group" aria-label="Filtrer par catégorie">
+                <button type="button" data-filtre="*" aria-pressed="true" class="filtre is-active">
                     Tous
                 </button>
                 <?php foreach ($cats as $cat): ?>
-                    <button type="button" data-filtre="<?= e($cat) ?>" aria-pressed="false"
-                            class="filtre px-4 py-1.5 rounded-full text-sm font-medium border transition-colors">
+                    <button type="button" data-filtre="<?= e($cat) ?>" aria-pressed="false" class="filtre">
                         <?= e($cat) ?>
                     </button>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
 
-        <div id="grille-monuments"
-             class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+        <div id="grille-monuments" class="home-monuments-grid">
 
             <?php if (!empty($monuments)): ?>
                 <?php foreach ($monuments as $monument): ?>
 
-                    <article class="group" data-cat="<?= e($monument['categorie'] ?? 'Non classé') ?>">
+                    <article class="home-monument-card" data-cat="<?= e($monument['categorie'] ?? 'Non classé') ?>">
 
-                        <a href="fiche.php?id=<?= (int) $monument['id'] ?>"
-                           class="block overflow-hidden rounded-lg aspect-[3/2]
-                                  bg-slate-200 dark:bg-slate-800">
+                        <a href="fiche.php?id=<?= (int) $monument['id'] ?>" class="home-monument-thumb">
                             <?php if (!empty($monument['image'])): ?>
                                 <img src="<?= e($monument['image']) ?>"
                                      alt="<?= e($monument['titre']) ?>"
-                                     loading="lazy"
-                                     class="w-full h-full object-cover
-                                            transition-transform duration-500
-                                            group-hover:scale-[1.04]">
+                                     loading="lazy">
                             <?php else: ?>
-                                <span class="w-full h-full flex items-center justify-center
-                                             text-sm text-slate-400">
+                                <span class="home-monument-empty">
                                     Aucune image disponible
                                 </span>
                             <?php endif; ?>
+                            <span class="home-monument-badge">
+                                <?= e($monument['categorie'] ?? 'Non classé') ?>
+                            </span>
                         </a>
 
-                        <div class="pt-5">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">
-                                <span class="font-medium text-cyan-800 dark:text-cyan-400">
-                                    <?= e($monument['categorie'] ?? 'Non classé') ?>
-                                </span>
-                                <?php if (!empty($monument['ville'])): ?>
-                                    — <?= e($monument['ville']) ?><?= !empty($monument['pays']) ? ', ' . e($monument['pays']) : '' ?>
-                                <?php endif; ?>
-                            </p>
+                        <div class="home-monument-body">
+                            <?php if (!empty($monument['ville'])): ?>
+                                <p class="home-monument-meta">
+                                    <?= e($monument['ville']) ?><?= !empty($monument['pays']) ? ', ' . e($monument['pays']) : '' ?>
+                                </p>
+                            <?php endif; ?>
 
-                            <h3 class="titre-serif text-2xl mt-2
-                                       text-slate-900 dark:text-white">
-                                <a href="fiche.php?id=<?= (int) $monument['id'] ?>"
-                                   class="hover:text-cyan-800 dark:hover:text-cyan-400
-                                          transition-colors">
+                            <h3 class="titre-serif home-monument-title">
+                                <a href="fiche.php?id=<?= (int) $monument['id'] ?>">
                                     <?= e($monument['titre']) ?>
                                 </a>
                             </h3>
 
-                            <p class="text-sm leading-relaxed mt-3
-                                      text-slate-600 dark:text-slate-400">
+                            <p class="home-monument-desc">
                                 <?= e(mb_strimwidth(
                                     strip_tags($monument['description'] ?? ''),
                                     0,
@@ -546,17 +603,15 @@ require_once __DIR__ . '/includes/header.php';
                                 )) ?>
                             </p>
 
-                            <a href="fiche.php?id=<?= (int) $monument['id'] ?>"
-                               class="inline-block mt-4 text-sm font-semibold
-                                      text-cyan-800 dark:text-cyan-400 hover:underline">
-                                Lire la fiche
+                            <a href="fiche.php?id=<?= (int) $monument['id'] ?>" class="home-monument-link">
+                                Lire la fiche <span aria-hidden="true">&rarr;</span>
                             </a>
                         </div>
                     </article>
 
                 <?php endforeach; ?>
             <?php else: ?>
-                <p class="text-slate-500 dark:text-slate-400">
+                <p class="section-sub">
                     Aucun monument disponible pour le moment.
                 </p>
             <?php endif; ?>
@@ -567,14 +622,14 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          COMMENT ÇA MARCHE
     ====================================== -->
-    <section class="bg-white dark:bg-slate-900
-                    border-y border-stone-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-20">
-            <h2 class="titre-serif text-3xl text-slate-900 dark:text-white">
+    <section class="home-surface-band">
+        <div class="container-xl home-section">
+            <p class="section-kicker">Mode d'emploi</p>
+            <h2 class="titre-serif section-heading">
                 Comment explorer le catalogue
             </h2>
 
-            <ol class="mt-10 grid md:grid-cols-3 gap-10">
+            <ol class="steps-list">
                 <?php
                 $etapes = [
                     ['Chercher', 'Saisissez un nom ou filtrez par catégorie, ville ou pays.'],
@@ -583,13 +638,13 @@ require_once __DIR__ . '/includes/header.php';
                 ];
                 foreach ($etapes as $i => [$titre, $texte]):
                 ?>
-                    <li class="flex gap-4">
-                        <span class="titre-serif text-3xl text-cyan-700 dark:text-cyan-400 leading-none">
-                            <?= $i + 1 ?>
+                    <li class="step-item">
+                        <span class="titre-serif step-num">
+                            0<?= $i + 1 ?>
                         </span>
                         <div>
-                            <h3 class="font-semibold text-lg text-slate-900 dark:text-white"><?= e($titre) ?></h3>
-                            <p class="text-sm leading-relaxed mt-1.5 text-slate-600 dark:text-slate-400"><?= e($texte) ?></p>
+                            <h3 class="step-title"><?= e($titre) ?></h3>
+                            <p class="step-desc"><?= e($texte) ?></p>
                         </div>
                     </li>
                 <?php endforeach; ?>
@@ -601,11 +656,11 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          FAQ
     ====================================== -->
-    <section class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-20">
-        <h2 class="titre-serif text-3xl text-slate-900 dark:text-white">Questions fréquentes</h2>
+    <section class="container-sm home-section">
+        <p class="section-kicker">Aide &amp; repères</p>
+        <h2 class="titre-serif section-heading">Questions fréquentes</h2>
 
-        <div class="mt-8 divide-y divide-stone-200 dark:divide-slate-800
-                    border-y border-stone-200 dark:border-slate-800">
+        <div class="faq-list">
             <?php
             $faq = [
                 ['Que contient une fiche monument ?', 'Une description, la catégorie, la ville et le pays, ainsi que les images associées.'],
@@ -614,13 +669,12 @@ require_once __DIR__ . '/includes/header.php';
             ];
             foreach ($faq as [$q, $r]):
             ?>
-                <details class="group py-5">
-                    <summary class="flex items-center justify-between gap-4 cursor-pointer
-                                    font-semibold text-slate-900 dark:text-white">
+                <details class="faq-item">
+                    <summary>
                         <?= e($q) ?>
-                        <span class="faq-icone text-2xl text-cyan-700 dark:text-cyan-400" aria-hidden="true">+</span>
+                        <span class="faq-icone" aria-hidden="true">+</span>
                     </summary>
-                    <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-400"><?= e($r) ?></p>
+                    <p class="faq-answer"><?= e($r) ?></p>
                 </details>
             <?php endforeach; ?>
         </div>
@@ -630,43 +684,39 @@ require_once __DIR__ . '/includes/header.php';
     <!-- =====================================
          SECTION FINALE
     ====================================== -->
-    <section class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-20">
-        <div class="bg-slate-900 dark:bg-slate-900
-                    border border-slate-800
-                    rounded-xl p-8 sm:p-12
-                    flex flex-col md:flex-row items-start md:items-center
-                    justify-between gap-8">
+    <section class="container-xl cta-wrapper">
+        <div class="cta-dark-card">
 
-            <div class="max-w-2xl">
-                <h2 class="titre-serif text-2xl sm:text-3xl text-white">
+            <div class="cta-dark-copy">
+                <p class="cta-dark-kicker">Explorer davantage</p>
+                <h2 class="titre-serif cta-dark-title">
                     Le patrimoine mérite d'être découvert
                 </h2>
-                <p class="text-slate-300 mt-3 leading-relaxed">
+                <p class="cta-dark-text">
                     Consultez le catalogue complet et trouvez les monuments
                     qui vous intéressent.
                 </p>
             </div>
 
-            <a href="catalogue.php"
-               class="shrink-0 inline-flex items-center px-6 py-3 rounded-md
-                      bg-white text-slate-900 font-semibold
-                      hover:bg-cyan-50 transition-colors">
-                Ouvrir le catalogue
-            </a>
+            <div class="cta-dark-actions">
+                <a href="catalogue.php" class="btn btn-white">
+                    Ouvrir le catalogue
+                </a>
+                <a href="contact.php" class="btn cta-btn-ghost">
+                    Nous contacter
+                </a>
+            </div>
         </div>
     </section>
 
 </main>
 
-<div class="fixed top-0 inset-x-0 h-0.5 z-50 pointer-events-none" aria-hidden="true">
-    <div id="progression" class="h-full bg-cyan-600"></div>
+<div class="scroll-progress-wrap" aria-hidden="true">
+    <div id="progression" class="scroll-progress-bar"></div>
 </div>
 
-<button id="haut" type="button" aria-label="Retour en haut de page"
-        class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full
-               bg-cyan-800 hover:bg-cyan-900 text-white shadow-lg
-               opacity-0 pointer-events-none transition-opacity">
-    <svg class="w-5 h-5 mx-auto" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"
+<button id="haut" type="button" aria-label="Retour en haut de page" class="back-to-top is-hidden">
+    <svg class="icon-md" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5-5 5 5"/></svg>
 </button>
 
@@ -712,13 +762,8 @@ require_once __DIR__ . '/includes/header.php';
         var cartes = document.querySelectorAll('#grille-monuments [data-cat]');
         if (!boutons.length) return;
 
-        var actif = ['bg-cyan-800', 'text-white', 'border-cyan-800'];
-        var inactif = ['border-slate-300', 'text-slate-700', 'hover:bg-slate-100',
-                       'dark:border-slate-700', 'dark:text-slate-300', 'dark:hover:bg-slate-800'];
-
         function style(btn, on) {
-            actif.forEach(function (c) { btn.classList.toggle(c, on); });
-            inactif.forEach(function (c) { btn.classList.toggle(c, !on); });
+            btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         }
 
@@ -746,8 +791,7 @@ require_once __DIR__ . '/includes/header.php';
             var y = window.scrollY;
             barre.style.transform = 'scaleX(' + (max > 0 ? y / max : 0) + ')';
             var visible = y > 600;
-            haut.classList.toggle('opacity-0', !visible);
-            haut.classList.toggle('pointer-events-none', !visible);
+            haut.classList.toggle('is-hidden', !visible);
             ticking = false;
         }
 
@@ -769,6 +813,102 @@ require_once __DIR__ . '/includes/header.php';
             document.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
         });
     });
+
+    // Slider monuments à la une
+    (function () {
+        var slider = document.getElementById('heroSlider');
+        var track = document.getElementById('heroSliderTrack');
+        if (!slider || !track) return;
+
+        var slides = track.querySelectorAll('.hero-slide');
+        var total = slides.length;
+        if (total <= 1) return;
+
+        var prevBtn = document.getElementById('heroSliderPrev');
+        var nextBtn = document.getElementById('heroSliderNext');
+        var dots = slider.querySelectorAll('.hero-slider-dot');
+        var index = 0;
+        var timer = null;
+        var startX = 0;
+        var reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function goTo(newIndex) {
+            index = (newIndex + total) % total;
+            track.style.transform = 'translateX(-' + (index * 100) + '%)';
+            dots.forEach(function (dot, i) {
+                var active = i === index;
+                dot.classList.toggle('is-active', active);
+                dot.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+        }
+
+        function startAuto() {
+            if (reduit) return;
+            stopAuto();
+            timer = setInterval(function () {
+                if (!document.hidden) goTo(index + 1);
+            }, 5000);
+        }
+
+        function stopAuto() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        prevBtn?.addEventListener('click', function () {
+            goTo(index - 1);
+            startAuto();
+        });
+
+        nextBtn?.addEventListener('click', function () {
+            goTo(index + 1);
+            startAuto();
+        });
+
+        dots.forEach(function (dot) {
+            dot.addEventListener('click', function () {
+                var target = parseInt(dot.getAttribute('data-slide'), 10);
+                if (!isNaN(target)) {
+                    goTo(target);
+                    startAuto();
+                }
+            });
+        });
+
+        slider.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                goTo(index - 1);
+                startAuto();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                goTo(index + 1);
+                startAuto();
+            }
+        });
+
+        slider.addEventListener('touchstart', function (e) {
+            startX = e.changedTouches[0].clientX;
+            stopAuto();
+        }, { passive: true });
+
+        slider.addEventListener('touchend', function (e) {
+            var diff = e.changedTouches[0].clientX - startX;
+            if (Math.abs(diff) > 40) {
+                goTo(diff > 0 ? index - 1 : index + 1);
+            }
+            startAuto();
+        }, { passive: true });
+
+        slider.addEventListener('mouseenter', stopAuto);
+        slider.addEventListener('mouseleave', startAuto);
+        slider.addEventListener('focusin', stopAuto);
+        slider.addEventListener('focusout', startAuto);
+
+        startAuto();
+    })();
 </script>
 
 <!-- FOOTER -->

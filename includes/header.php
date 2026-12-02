@@ -1,4 +1,3 @@
-
 <?php
 
 // ============================================
@@ -9,6 +8,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once __DIR__ . '/logo.php';
+
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 $isLoggedIn = isset($_SESSION['id']);
@@ -16,19 +17,15 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
 
 $userName = $_SESSION['login'] ?? 'Utilisateur';
 
-$baseUrl = '';
+// Détection automatique du dossier racine du projet (fonctionne aussi dans /admin).
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+$baseUrl = preg_replace('~/admin$~', '', $scriptDir);
+if ($baseUrl === '' || $baseUrl === '.') { $baseUrl = ''; }
 
 $pageTitle = $pageTitle ?? 'Patrimoine | Monuments historiques';
 
 $cssPath = __DIR__ . '/../css/style.css';
 $cssVersion = file_exists($cssPath) ? filemtime($cssPath) : time();
-
-if (!function_exists('e')) {
-    function e($value): string {
-        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-    }
-}
-
 ?>
 
 <!DOCTYPE html>
@@ -40,6 +37,13 @@ if (!function_exists('e')) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title><?= e($pageTitle) ?></title>
+
+    <link rel="icon" type="image/svg+xml" href="<?= $baseUrl ?>/images/favicon.svg">
+
+    <!-- Polices -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 
     <!-- Appliquer le thème avant le chargement de la page -->
     <script>
@@ -61,7 +65,7 @@ if (!function_exists('e')) {
         })();
     </script>
 
-    <!-- CSS -->
+    <!-- CSS Pure -->
     <link
         rel="stylesheet"
         href="<?= $baseUrl ?>/css/style.css?v=<?= $cssVersion ?>"
@@ -69,255 +73,155 @@ if (!function_exists('e')) {
 
 </head>
 
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 transition-colors duration-300">
+<body>
 
 <!-- ============================================ -->
 <!-- HEADER -->
 <!-- ============================================ -->
 
-<header class="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+<header id="siteHeader" class="site-header">
+    <div class="container-xl header-inner">
 
-    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="h-20 flex items-center justify-between">
-
-            <!-- LOGO -->
-
-            <a href="<?= $baseUrl ?>/index.php"
-               class="flex items-center gap-3 shrink-0">
-
-                <div class="w-11 h-11 rounded-xl bg-cyan-800 flex items-center justify-center text-white font-bold text-xl">
-                    P
-                </div>
-
-                <div>
-                    <span class="block text-xl font-bold text-slate-900 dark:text-white">
-                        Patrimoine
-                    </span>
-
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">
-                        Monuments historiques
-                    </span>
-                </div>
-
-            </a>
-
-            <!-- NAVIGATION DESKTOP -->
-
-            <div class="hidden md:flex items-center gap-7">
-
-                <a href="<?= $baseUrl ?>/index.php"
-                   class="<?= $currentPage === 'index.php'
-                       ? 'text-cyan-700 dark:text-cyan-400 font-semibold'
-                       : 'text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-400' ?>">
-                    Accueil
-                </a>
-
-                <a href="<?= $baseUrl ?>/catalogue.php"
-                   class="<?= $currentPage === 'catalogue.php'
-                       ? 'text-cyan-700 dark:text-cyan-400 font-semibold'
-                       : 'text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-400' ?>">
-                    Catalogue
-                </a>
-
-                <a href="<?= $baseUrl ?>/galerie.php"
-                   class="<?= $currentPage === 'galerie.php'
-                       ? 'text-cyan-700 dark:text-cyan-400 font-semibold'
-                       : 'text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-400' ?>">
-                    Galerie
-                </a>
-
-                <a href="<?= $baseUrl ?>/contact.php"
-                   class="<?= $currentPage === 'contact.php'
-                       ? 'text-cyan-700 dark:text-cyan-400 font-semibold'
-                       : 'text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-400' ?>">
-                    Contact
-                </a>
-
+        <!-- Logo -->
+        <a href="<?= $baseUrl ?>/index.php" class="brand-link">
+            <div class="brand-mark brand-mark-emblem" aria-hidden="true">
+                <?php renderPatrimoineLogoMark('brand-logo-svg'); ?>
             </div>
+            <span class="brand-title brand-wordmark">Patrimoine</span>
+        </a>
 
-            <!-- ACTIONS DESKTOP -->
+        <!-- Navigation desktop -->
+        <nav class="nav-desktop" aria-label="Navigation principale">
+            <a href="<?= $baseUrl ?>/index.php"    class="nav-link <?= $currentPage === 'index.php' ? 'is-active' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?>>Accueil</a>
+            <a href="<?= $baseUrl ?>/catalogue.php" class="nav-link <?= ($currentPage === 'catalogue.php' || $currentPage === 'fiche.php') ? 'is-active' : '' ?>" <?= $currentPage === 'catalogue.php' ? 'aria-current="page"' : '' ?>>Catalogue</a>
+            <a href="<?= $baseUrl ?>/galerie.php"  class="nav-link <?= $currentPage === 'galerie.php'  ? 'is-active' : '' ?>" <?= $currentPage === 'galerie.php'  ? 'aria-current="page"' : '' ?>>Galerie</a>
+            <a href="<?= $baseUrl ?>/contact.php"  class="nav-link <?= $currentPage === 'contact.php'  ? 'is-active' : '' ?>" <?= $currentPage === 'contact.php'  ? 'aria-current="page"' : '' ?>>Contact</a>
+        </nav>
 
-            <div class="hidden md:flex items-center gap-3">
+        <!-- Actions desktop -->
+        <div class="header-actions">
 
-                <!-- BOUTON THEME -->
-
-                <button
-                    type="button"
-                    id="themeToggle"
-                    class="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                    aria-label="Activer le mode sombre"
-                    title="Changer le thème"
-                >
-
-                    <!-- Icône soleil -->
-
-                    <svg
-                        id="sunIcon"
-                        class="hidden w-5 h-5 text-amber-500"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <circle cx="12" cy="12" r="4" stroke-width="2"/>
-                        <path
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
-                        />
-                    </svg>
-
-                    <!-- Icône lune -->
-
-                    <svg
-                        id="moonIcon"
-                        class="w-5 h-5 text-slate-700 dark:text-slate-200"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"
-                        />
-                    </svg>
-
-                </button>
-
-                <!-- UTILISATEUR ADMIN -->
-
-                <?php if ($isAdmin): ?>
-
-                    <a href="<?= $baseUrl ?>/admin/dashboard.php"
-                       class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-
-                        <div class="w-9 h-9 rounded-full bg-cyan-800 text-white flex items-center justify-center text-sm font-semibold">
-                            <?= e(strtoupper(substr($userName, 0, 1))) ?>
-                        </div>
-
-                        <span class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                            <?= e($userName) ?>
-                        </span>
-
-                    </a>
-
-                    <a href="<?= $baseUrl ?>/admin/logout.php"
-                       class="px-4 py-2 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 transition">
-                        Déconnexion
-                    </a>
-
-                <?php else: ?>
-
-                    <a href="<?= $baseUrl ?>/admin/login.php"
-                       class="px-5 py-2.5 rounded-lg bg-cyan-800 text-white text-sm font-medium hover:bg-cyan-900 transition">
-                        Connexion
-                    </a>
-
-                <?php endif; ?>
-
-            </div>
-
-            <!-- BOUTON MENU MOBILE -->
-
-            <button
-                type="button"
-                id="menuButton"
-                class="md:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                aria-label="Ouvrir le menu"
-                aria-expanded="false"
-                aria-controls="mobileMenu"
-            >
-
-                <svg
-                    id="menuIcon"
-                    class="w-6 h-6 text-slate-700 dark:text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M4 6h16M4 12h16M4 18h16"
-                    />
+            <!-- Recherche -->
+            <button type="button" id="headerSearchToggle" class="icon-btn" aria-label="Rechercher" aria-expanded="false" aria-controls="headerSearchBar">
+                <svg class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                    <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
                 </svg>
-
             </button>
 
+            <!-- Thème -->
+            <button type="button" id="themeToggle" class="icon-btn" aria-label="Changer le thème">
+                <svg id="sunIcon" class="hidden icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="4" stroke-width="2"/>
+                    <path stroke-width="2" stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+                </svg>
+                <svg id="moonIcon" class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+                </svg>
+            </button>
+
+            <span class="header-sep" aria-hidden="true"></span>
+
+            <!-- Compte -->
+            <?php if ($isAdmin): ?>
+                <a href="<?= $baseUrl ?>/admin/dashboard.php" class="admin-pill" title="Administration">
+                    <div class="admin-avatar"><?= e(strtoupper(substr($userName, 0, 1))) ?></div>
+                    <div class="admin-pill-meta">
+                        <span class="admin-username"><?= e($userName) ?></span>
+                        <span class="admin-role-tag">Admin</span>
+                    </div>
+                </a>
+                <a href="<?= $baseUrl ?>/admin/logout.php" class="btn btn-sm btn-danger-ghost header-logout-btn" title="Déconnexion">
+                    <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9"/>
+                    </svg>
+                    <span>Déconnexion</span>
+                </a>
+            <?php else: ?>
+                <a href="<?= $baseUrl ?>/admin/login.php" class="btn btn-sm btn-primary header-login-btn">
+                    <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5m5 5H3"/>
+                    </svg>
+                    <span>Connexion</span>
+                </a>
+            <?php endif; ?>
+
         </div>
 
-        <!-- MENU MOBILE -->
+        <!-- Menu mobile toggle -->
+        <button type="button" id="menuButton" class="menu-toggle-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobileMenu">
+            <svg id="menuIcon" class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+            <svg id="menuCloseIcon" class="hidden icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"/>
+            </svg>
+        </button>
 
-        <div id="mobileMenu" class="hidden md:hidden pb-5">
+    </div>
 
-            <div class="flex flex-col gap-1">
+    <!-- Barre de recherche -->
+    <div id="headerSearchBar" class="hidden header-search-bar">
+        <div class="container-xl">
+            <form action="<?= $baseUrl ?>/catalogue.php" method="get" role="search" class="header-search-form">
+                <label for="headerSearchInput" class="sr-only">Rechercher un monument</label>
+                <svg class="icon-md header-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                    <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
+                </svg>
+                <input id="headerSearchInput" type="search" name="recherche" placeholder="Rechercher un monument, une ville…" class="header-search-input">
+                <button type="submit" class="btn btn-sm btn-primary">Rechercher</button>
+                <button type="button" id="headerSearchClose" class="icon-btn" aria-label="Fermer">
+                    <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
 
-                <a href="<?= $baseUrl ?>/index.php"
-                   class="px-4 py-3 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    Accueil
-                </a>
+    <!-- Menu mobile -->
+    <div id="mobileMenu" class="hidden mobile-menu">
+        <div class="container-xl">
+            <form action="<?= $baseUrl ?>/catalogue.php" method="get" role="search" class="mobile-search-form">
+                <label for="mobileSearchInput" class="sr-only">Rechercher</label>
+                <input id="mobileSearchInput" type="search" name="recherche" placeholder="Rechercher un monument…" class="mobile-search-input">
+                <button type="submit" class="mobile-search-btn" aria-label="Rechercher">
+                    <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                        <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
+                    </svg>
+                </button>
+            </form>
 
-                <a href="<?= $baseUrl ?>/catalogue.php"
-                   class="px-4 py-3 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    Catalogue
-                </a>
+            <div class="mobile-menu-list">
+                <a href="<?= $baseUrl ?>/index.php"    class="mobile-link <?= $currentPage === 'index.php' ? 'is-active' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?>>Accueil</a>
+                <a href="<?= $baseUrl ?>/catalogue.php" class="mobile-link <?= ($currentPage === 'catalogue.php' || $currentPage === 'fiche.php') ? 'is-active' : '' ?>">Catalogue</a>
+                <a href="<?= $baseUrl ?>/galerie.php"  class="mobile-link <?= $currentPage === 'galerie.php'  ? 'is-active' : '' ?>">Galerie</a>
+                <a href="<?= $baseUrl ?>/contact.php"  class="mobile-link <?= $currentPage === 'contact.php'  ? 'is-active' : '' ?>">Contact</a>
 
-                <a href="<?= $baseUrl ?>/galerie.php"
-                   class="px-4 py-3 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    Galerie
-                </a>
+                <div class="mobile-divider"></div>
 
-                <a href="<?= $baseUrl ?>/contact.php"
-                   class="px-4 py-3 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    Contact
-                </a>
-
-                <div class="border-t border-slate-200 dark:border-slate-700 my-2"></div>
-
-                <!-- THEME MOBILE -->
-
-                <button
-                    type="button"
-                    id="themeToggleMobile"
-                    class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-
-                    <span id="mobileThemeLabel">Mode sombre</span>
-
+                <button type="button" id="themeToggleMobile" class="mobile-link mobile-theme-btn">
+                    <svg class="icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+                    </svg>
+                    <span id="mobileThemeLabel">Passer au mode sombre</span>
                 </button>
 
-                <!-- COMPTE MOBILE -->
-
                 <?php if ($isAdmin): ?>
-
-                    <a href="<?= $baseUrl ?>/admin/dashboard.php"
-                       class="px-4 py-3 rounded-lg text-slate-700 dark:text-slate-200">
-                        Administration : <?= e($userName) ?>
+                    <a href="<?= $baseUrl ?>/admin/dashboard.php" class="mobile-link mobile-admin-link">
+                        <span class="admin-avatar admin-avatar-sm"><?= e(strtoupper(substr($userName, 0, 1))) ?></span>
+                        <span>Administration : <?= e($userName) ?></span>
                     </a>
-
-                    <a href="<?= $baseUrl ?>/admin/logout.php"
-                       class="px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950">
-                        Déconnexion
-                    </a>
-
+                    <a href="<?= $baseUrl ?>/admin/logout.php" class="mobile-link mobile-logout">Déconnexion</a>
                 <?php else: ?>
-
-                    <a href="<?= $baseUrl ?>/admin/login.php"
-                       class="px-4 py-3 rounded-lg bg-cyan-800 text-white text-center font-medium">
-                        Connexion
-                    </a>
-
+                    <a href="<?= $baseUrl ?>/admin/login.php" class="mobile-cta">Connexion</a>
                 <?php endif; ?>
-
             </div>
-
         </div>
-
-    </nav>
+    </div>
 
 </header>
 
-<!-- LE CONTENU DE LA PAGE COMMENCE ICI -->
+<!-- CONTENU -->

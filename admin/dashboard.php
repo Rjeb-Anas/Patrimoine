@@ -1,23 +1,6 @@
 <?php
-session_start();
-
+require_once "../includes/auth.php";
 require_once "../includes/config.php";
-
-// Vérification administrateur
-if (
-    !isset($_SESSION['id']) ||
-    !isset($_SESSION['role']) ||
-    $_SESSION['role'] !== 'admin'
-) {
-    header("Location: login.php");
-    exit;
-}
-
-if (!function_exists('h')) {
-    function h($value) {
-        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-    }
-}
 
 // Récupération des statistiques
 function obtenirNombre($conn, $sql) {
@@ -41,7 +24,7 @@ $totalImages = obtenirNombre($conn, "SELECT COUNT(*) AS total FROM image");
 $totalMessages = obtenirNombre($conn, "SELECT COUNT(*) AS total FROM message");
 $messagesNonLus = obtenirNombre($conn, "SELECT COUNT(*) AS total FROM message WHERE lu = 0");
 
-// Nouveau : monuments sans aucune image
+// Monuments sans aucune image
 $sansImage = obtenirNombre(
     $conn,
     "SELECT COUNT(*) AS total FROM monument m
@@ -102,6 +85,9 @@ $navigation = [
     ['Messages',        'messages.php',   'M4 6h16v12H4zM4 7l8 6 8-6', $messagesNonLus],
 ];
 
+$cssPath = __DIR__ . '/../css/style.css';
+$cssVersion = file_exists($cssPath) ? filemtime($cssPath) : time();
+
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -120,186 +106,94 @@ $navigation = [
         document.documentElement.classList.toggle('dark', sombre);
     })();
 </script>
-<!-- Si vous avez votre propre fichier CSS Tailwind compilé, remplacez ces 2 lignes par son <link> -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { darkMode: 'class' };</script>
+<link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+<link rel="stylesheet" href="../css/style.css?v=<?= $cssVersion ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
-
-<style>
-    .titre-serif {
-        font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-        letter-spacing: -0.015em;
-        font-weight: 600;
-    }
-    .admin a:focus-visible, .admin button:focus-visible {
-        outline: 2px solid #0e7490;
-        outline-offset: 2px;
-        border-radius: 6px;
-    }
-    .barre { transition: width .8s cubic-bezier(.2, .7, .2, 1); }
-    @media (prefers-reduced-motion: reduce) {
-        .admin * { transition-duration: .01ms !important; }
-    }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 </head>
-<body class="bg-stone-50 dark:bg-slate-950">
+<body class="theme-stone dashboard-body">
 
-<div class="admin flex min-h-screen">
+<div class="admin">
 
     <!-- =====================================
          BARRE LATÉRALE
     ====================================== -->
-    <aside id="menu"
-           class="fixed inset-y-0 left-0 z-40 w-16 lg:w-64 flex flex-col
-                  bg-white dark:bg-slate-900
-                  border-r border-stone-200 dark:border-slate-800"
-           aria-label="Navigation de l'administration">
-
-        <div class="px-3 lg:px-6 py-6 border-b border-stone-200 dark:border-slate-800
-                    text-center lg:text-left">
-            <p class="titre-serif text-xl text-slate-900 dark:text-white">
-                <span class="lg:hidden">P</span><span class="hidden lg:inline">Patrimoine</span>
-            </p>
-            <p class="hidden lg:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Espace d'administration</p>
-        </div>
-
-        <nav class="flex-1 overflow-y-auto px-2 lg:px-3 py-4 space-y-0.5">
-            <?php foreach ($navigation as [$libelle, $lien, $icone, $badge]): ?>
-                <?php $actif = ($pageCourante === $lien); ?>
-                <a href="<?= h($lien) ?>" title="<?= h($libelle) ?>"
-                   <?= $actif ? 'aria-current="page"' : '' ?>
-                   class="relative flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors
-                          <?= $actif
-                              ? 'bg-cyan-800 text-white'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800' ?>">
-                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.7"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="<?= h($icone) ?>"/>
-                    </svg>
-                    <span class="flex-1 hidden lg:inline"><?= h($libelle) ?></span>
-                    <?php if ((int)$badge > 0): ?>
-                        <span class="lg:hidden absolute top-1.5 right-2 w-2 h-2 rounded-full bg-orange-500"></span>
-                        <span class="hidden lg:inline-block text-xs font-semibold px-2 py-0.5 rounded-full
-                                     <?= $actif ? 'bg-white text-cyan-900' : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' ?>">
-                            <?= (int)$badge ?>
-                        </span>
-                    <?php endif; ?>
-                </a>
-            <?php endforeach; ?>
-        </nav>
-
-        <div class="px-2 lg:px-3 py-4 border-t border-stone-200 dark:border-slate-800 space-y-0.5">
-            <a href="../index.php"
-               class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                      text-slate-600 dark:text-slate-300
-                      hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors" title="Voir le site">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>
-                <span class="hidden lg:inline">Voir le site</span>
-            </a>
-            <button type="button" id="theme"
-               class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                      text-slate-600 dark:text-slate-300
-                      hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors" title="Changer de thème" aria-label="Changer de thème">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
-                <span class="hidden lg:inline">Thème clair / sombre</span>
-            </button>
-            <a href="logout.php"
-               class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                      text-slate-600 dark:text-slate-300
-                      hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors" title="Déconnexion">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
-                <span class="hidden lg:inline">Déconnexion</span>
-            </a>
-        </div>
-    </aside>
+    <?php require __DIR__ . '/../includes/admin_sidebar.php'; ?>
 
 
     <!-- =====================================
          CONTENU
     ====================================== -->
-    <main class="flex-1 min-w-0 pl-16 lg:pl-64">
+    <main class="admin-main">
 
         <!-- Barre supérieure -->
-        <div class="flex items-center justify-between gap-4 px-4 sm:px-8 py-4
-                    bg-white dark:bg-slate-900
-                    border-b border-stone-200 dark:border-slate-800">
+        <div class="admin-topbar dashboard-topbar">
 
-            <div class="flex items-center gap-3">
-                <p id="date-jour" class="text-sm text-slate-500 dark:text-slate-400 first-letter:uppercase"></p>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <p id="date-jour" class="admin-date"></p>
             </div>
 
-            <a href="monuments.php"
-               class="inline-flex items-center px-4 py-2 rounded-md bg-cyan-800 hover:bg-cyan-900
-                      text-white text-sm font-semibold transition-colors">
-                Gérer les monuments
+            <a href="monuments.php" class="btn btn-sm btn-primary dashboard-cta">
+                <span>Gérer les monuments</span>
+                <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
+                </svg>
             </a>
         </div>
 
-        <div class="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+        <div class="admin-container">
 
-            <header class="mb-8">
-                <h1 class="titre-serif text-3xl sm:text-4xl text-slate-900 dark:text-white">
-                    Tableau de bord
-                </h1>
-                <p class="text-slate-500 dark:text-slate-400 mt-2">
-                    Suivez l'activité de la plateforme Patrimoine.
-                </p>
+            <header class="admin-page-header dashboard-header">
+                <div>
+                    <h1 class="titre-serif admin-page-title dashboard-title">
+                        <span>Tableau de bord</span>
+                    </h1>
+                    <p class="admin-page-subtitle dashboard-subtitle">
+                        Suivez l'activité de la plateforme Patrimoine.
+                    </p>
+                </div>
+                <span class="dashboard-live-pill">
+                    <span class="dashboard-live-dot" aria-hidden="true"></span>
+                    <span>Vue d'ensemble</span>
+                </span>
             </header>
 
             <!-- À traiter -->
-            <section class="mb-8" aria-label="Éléments à traiter">
+            <section class="admin-section-mb dashboard-alerts" aria-label="Éléments à traiter">
                 <?php if ($messagesNonLus > 0 || $sansImage > 0): ?>
-                    <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="admin-stats-2">
 
                         <?php if ($messagesNonLus > 0): ?>
-                            <a href="messages.php"
-                               class="flex items-center justify-between gap-4 p-5 rounded-lg
-                                      bg-orange-50 dark:bg-orange-950/30
-                                      border border-orange-200 dark:border-orange-900
-                                      hover:border-orange-400 transition-colors">
+                            <a href="messages.php" class="alert-orange admin-card dashboard-alert-card" style="--i: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
                                 <div>
-                                    <p class="font-semibold text-orange-900 dark:text-orange-200">
+                                    <p style="font-weight: 600;">
                                         <?= $messagesNonLus ?> message<?= $messagesNonLus > 1 ? 's' : '' ?> non lu<?= $messagesNonLus > 1 ? 's' : '' ?>
                                     </p>
-                                    <p class="text-sm text-orange-800/80 dark:text-orange-300/80 mt-0.5">
+                                    <p style="font-size: 0.875rem; opacity: 0.85; margin-top: 0.125rem;">
                                         Des visiteurs attendent une réponse.
                                     </p>
                                 </div>
-                                <span class="text-sm font-semibold text-orange-900 dark:text-orange-200">Consulter</span>
+                                <span class="dashboard-action-arrow" style="font-size: 0.875rem; font-weight: 600;">Consulter &rarr;</span>
                             </a>
                         <?php endif; ?>
 
                         <?php if ($sansImage > 0): ?>
-                            <a href="images.php"
-                               class="flex items-center justify-between gap-4 p-5 rounded-lg
-                                      bg-white dark:bg-slate-900
-                                      border border-stone-200 dark:border-slate-800
-                                      hover:border-cyan-600 transition-colors">
+                            <a href="images.php" class="stat-card-link dashboard-alert-card" style="--i: <?= $messagesNonLus > 0 ? 1 : 0 ?>; display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
                                 <div>
-                                    <p class="font-semibold text-slate-900 dark:text-white">
+                                    <p style="font-weight: 600; color: var(--text-strong);">
                                         <?= $sansImage ?> monument<?= $sansImage > 1 ? 's' : '' ?> sans image
                                     </p>
-                                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                                    <p class="admin-muted-sm" style="margin-top: 0.125rem;">
                                         Ajoutez un visuel pour améliorer les fiches.
                                     </p>
                                 </div>
-                                <span class="text-sm font-semibold text-cyan-800 dark:text-cyan-400">Ajouter</span>
+                                <span class="admin-link dashboard-action-arrow" style="font-size: 0.875rem; font-weight: 600;">Ajouter &rarr;</span>
                             </a>
                         <?php endif; ?>
                     </div>
                 <?php else: ?>
-                    <div class="p-5 rounded-lg bg-white dark:bg-slate-900
-                                border border-stone-200 dark:border-slate-800
-                                text-sm text-slate-600 dark:text-slate-300">
+                    <div class="admin-card admin-muted-sm dashboard-alert-card" style="--i: 0;">
                         Tout est à jour : aucun message en attente et chaque monument a une image.
                     </div>
                 <?php endif; ?>
@@ -317,23 +211,19 @@ $navigation = [
             ];
             ?>
 
-            <section class="mb-10" aria-label="Chiffres clés">
-                <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                    <?php foreach ($statistiques as $stat): ?>
-                        <a href="<?= h($stat['lien']) ?>"
-                           class="group p-5 rounded-lg bg-white dark:bg-slate-900
-                                  border border-stone-200 dark:border-slate-800
-                                  hover:border-cyan-600 dark:hover:border-cyan-500 transition-colors">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">
+            <section class="admin-section-mb" aria-label="Chiffres clés">
+                <div class="admin-stats-dashboard">
+                    <?php foreach ($statistiques as $indexStat => $stat): ?>
+                        <a href="<?= h($stat['lien']) ?>" class="stat-card-link dashboard-stat-card" style="--i: <?= $indexStat ?>;">
+                            <p class="admin-muted-sm">
                                 <?= h($stat['label']) ?>
                             </p>
-                            <p class="titre-serif text-4xl mt-2 tabular-nums text-slate-900 dark:text-white"
+                            <p class="titre-serif stat-card-value tabular-nums"
                                data-compteur="<?= (int)$stat['total'] ?>">
                                 <?= (int)$stat['total'] ?>
                             </p>
-                            <p class="text-xs mt-3 text-slate-400 group-hover:text-cyan-700
-                                      dark:group-hover:text-cyan-400 transition-colors">
-                                Ouvrir la liste
+                            <p class="stat-card-hint">
+                                Ouvrir la liste <span class="dashboard-hint-arrow" aria-hidden="true">&rarr;</span>
                             </p>
                         </a>
                     <?php endforeach; ?>
@@ -341,49 +231,43 @@ $navigation = [
             </section>
 
             <!-- Activité récente -->
-            <section class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-10">
+            <section class="admin-two-col dashboard-activity">
 
                 <!-- Monuments -->
-                <div class="rounded-lg bg-white dark:bg-slate-900
-                            border border-stone-200 dark:border-slate-800">
+                <div class="admin-card admin-card-flush dashboard-panel" style="--panel-i: 0;">
 
-                    <div class="flex items-center justify-between gap-4 px-5 py-4
-                                border-b border-stone-200 dark:border-slate-800">
+                    <div class="admin-card-head">
                         <div>
-                            <h2 class="titre-serif text-xl text-slate-900 dark:text-white">Monuments récents</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Les dernières fiches ajoutées.</p>
+                            <h2 class="titre-serif admin-card-title">Monuments récents</h2>
+                            <p class="admin-muted-xs" style="margin-top: 0.125rem;">Les dernières fiches ajoutées.</p>
                         </div>
-                        <a href="monuments.php"
-                           class="text-sm font-semibold text-cyan-800 dark:text-cyan-400 hover:underline">
+                        <a href="monuments.php" class="admin-link dashboard-action-arrow" style="font-size: 0.875rem; font-weight: 600;">
                             Tout voir
                         </a>
                     </div>
 
-                    <div class="px-5">
+                    <div style="padding-inline: 1.25rem;">
                         <?php if ($monuments && mysqli_num_rows($monuments) > 0): ?>
-                            <ul class="divide-y divide-stone-200 dark:divide-slate-800">
-                                <?php while ($monument = mysqli_fetch_assoc($monuments)): ?>
-                                    <li class="flex items-center gap-4 py-4">
+                            <ul class="admin-list-divide dashboard-list">
+                                <?php $idxMon = 0; while ($monument = mysqli_fetch_assoc($monuments)): ?>
+                                    <li class="dashboard-list-item" style="--item-i: <?= $idxMon++ ?>; display: flex; align-items: center; gap: 1rem;">
 
-                                        <div class="w-14 h-14 shrink-0 rounded-md overflow-hidden
-                                                    bg-stone-100 dark:bg-slate-800">
+                                        <div class="admin-thumb-sm">
                                             <?php if (!empty($monument['image_principale'])): ?>
                                                 <img src="../<?= h($monument['image_principale']) ?>"
-                                                     alt="<?= h($monument['titre']) ?>"
-                                                     class="w-full h-full object-cover" loading="lazy">
+                                                     alt="<?= h($monument['titre']) ?>" loading="lazy">
                                             <?php else: ?>
-                                                <span class="w-full h-full flex items-center justify-center
-                                                             text-[10px] text-slate-400 text-center leading-tight">
+                                                <span style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text-faint); text-align: center; line-height: 1.2;">
                                                     Sans image
                                                 </span>
                                             <?php endif; ?>
                                         </div>
 
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-sm font-semibold truncate text-slate-900 dark:text-white">
+                                        <div style="min-width: 0; flex: 1;">
+                                            <p class="truncate" style="font-size: 0.875rem; font-weight: 600; color: var(--text-strong);">
                                                 <?= h($monument['titre']) ?>
                                             </p>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                                            <p class="admin-muted-xs truncate" style="margin-top: 0.25rem;">
                                                 <?= h($monument['categorie'] ?? 'Sans catégorie') ?>
                                                 ·
                                                 <?= h($monument['ville'] ?? 'Ville inconnue') ?>
@@ -391,14 +275,14 @@ $navigation = [
                                         </div>
 
                                         <a href="monuments.php?modifier=<?= (int)$monument['id'] ?>"
-                                           class="text-sm font-medium text-cyan-800 dark:text-cyan-400 hover:underline">
+                                           class="admin-link dashboard-row-action" style="font-size: 0.875rem;">
                                             Modifier
                                         </a>
                                     </li>
                                 <?php endwhile; ?>
                             </ul>
                         <?php else: ?>
-                            <p class="py-6 text-sm text-slate-500 dark:text-slate-400">
+                            <p class="admin-muted-sm" style="padding-block: 1.5rem;">
                                 Aucun monument enregistré.
                             </p>
                         <?php endif; ?>
@@ -406,36 +290,33 @@ $navigation = [
                 </div>
 
                 <!-- Messages -->
-                <div class="rounded-lg bg-white dark:bg-slate-900
-                            border border-stone-200 dark:border-slate-800">
+                <div class="admin-card admin-card-flush dashboard-panel" style="--panel-i: 1;">
 
-                    <div class="flex items-center justify-between gap-4 px-5 py-4
-                                border-b border-stone-200 dark:border-slate-800">
+                    <div class="admin-card-head">
                         <div>
-                            <h2 class="titre-serif text-xl text-slate-900 dark:text-white">Messages récents</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Les derniers messages des visiteurs.</p>
+                            <h2 class="titre-serif admin-card-title">Messages récents</h2>
+                            <p class="admin-muted-xs" style="margin-top: 0.125rem;">Les derniers messages des visiteurs.</p>
                         </div>
-                        <a href="messages.php"
-                           class="text-sm font-semibold text-cyan-800 dark:text-cyan-400 hover:underline">
+                        <a href="messages.php" class="admin-link dashboard-action-arrow" style="font-size: 0.875rem; font-weight: 600;">
                             Tout voir
                         </a>
                     </div>
 
-                    <div class="px-5">
+                    <div style="padding-inline: 1.25rem;">
                         <?php if ($messages && mysqli_num_rows($messages) > 0): ?>
-                            <ul class="divide-y divide-stone-200 dark:divide-slate-800">
-                                <?php while ($message = mysqli_fetch_assoc($messages)): ?>
+                            <ul class="admin-list-divide dashboard-list">
+                                <?php $idxMsg = 0; while ($message = mysqli_fetch_assoc($messages)): ?>
                                     <?php $nonLu = ((int)$message['lu'] === 0); ?>
-                                    <li class="py-4">
+                                    <li class="dashboard-list-item" style="--item-i: <?= $idxMsg++ ?>;">
                                         <a href="messages.php?voir=<?= (int)$message['id'] ?>"
-                                           class="flex items-start justify-between gap-4 group">
+                                           class="dashboard-msg-link"
+                                           style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;">
 
-                                            <div class="min-w-0">
-                                                <p class="text-sm truncate group-hover:underline
-                                                          <?= $nonLu ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300' ?>">
+                                            <div style="min-width: 0;">
+                                                <p class="truncate" style="font-size: 0.875rem; <?= $nonLu ? 'font-weight: 600; color: var(--text-strong);' : 'color: var(--text-body);' ?>">
                                                     <?= h($message['sujet']) ?>
                                                 </p>
-                                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                                <p class="admin-muted-xs" style="margin-top: 0.25rem;">
                                                     <?= h($message['nom']) ?>
                                                     ·
                                                     <?= h(date('d/m/Y à H:i', strtotime($message['date_envoi']))) ?>
@@ -443,15 +324,11 @@ $navigation = [
                                             </div>
 
                                             <?php if ($nonLu): ?>
-                                                <span class="shrink-0 text-xs font-medium px-2 py-1 rounded
-                                                             bg-orange-100 text-orange-800
-                                                             dark:bg-orange-950 dark:text-orange-300">
+                                                <span class="pill-badge pill-orange dashboard-unread-pill" style="flex-shrink: 0; border-radius: var(--radius-sm);">
                                                     Non lu
                                                 </span>
                                             <?php else: ?>
-                                                <span class="shrink-0 text-xs px-2 py-1 rounded
-                                                             bg-stone-100 text-slate-600
-                                                             dark:bg-slate-800 dark:text-slate-400">
+                                                <span class="pill-badge pill-muted" style="flex-shrink: 0; border-radius: var(--radius-sm);">
                                                     Lu
                                                 </span>
                                             <?php endif; ?>
@@ -460,7 +337,7 @@ $navigation = [
                                 <?php endwhile; ?>
                             </ul>
                         <?php else: ?>
-                            <p class="py-6 text-sm text-slate-500 dark:text-slate-400">
+                            <p class="admin-muted-sm" style="padding-block: 1.5rem;">
                                 Aucun message reçu.
                             </p>
                         <?php endif; ?>
@@ -469,14 +346,13 @@ $navigation = [
             </section>
 
             <!-- Répartition -->
-            <section class="rounded-lg bg-white dark:bg-slate-900
-                            border border-stone-200 dark:border-slate-800 p-5 sm:p-6">
+            <section class="admin-card dashboard-panel dashboard-distribution" style="--panel-i: 2;">
 
-                <div class="mb-6">
-                    <h2 class="titre-serif text-xl text-slate-900 dark:text-white">
+                <div style="margin-bottom: 1.5rem;">
+                    <h2 class="titre-serif admin-card-title">
                         Répartition par catégorie
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p class="admin-muted-xs" style="margin-top: 0.125rem;">
                         Nombre de monuments associés à chaque catégorie (top 5).
                     </p>
                 </div>
@@ -493,8 +369,8 @@ $navigation = [
                     }
                     ?>
 
-                    <div class="space-y-5">
-                        <?php foreach ($lignesCategories as $cat): ?>
+                    <div class="contact-form-stack">
+                        <?php foreach ($lignesCategories as $idxCat => $cat): ?>
                             <?php
                             $nombre = (int)$cat['total'];
                             $largeur = $maxCategorie > 0
@@ -504,20 +380,20 @@ $navigation = [
                                 ? round(($nombre / $totalMonuments) * 100)
                                 : 0;
                             ?>
-                            <div>
-                                <div class="flex justify-between items-baseline mb-2 gap-3">
-                                    <span class="text-sm text-slate-700 dark:text-slate-300">
+                            <div class="dashboard-bar-row" style="--bar-i: <?= $idxCat ?>;">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; gap: 0.75rem;">
+                                    <span style="font-size: 0.875rem; color: var(--text-body);">
                                         <?= h($cat['nom']) ?>
                                     </span>
-                                    <span class="text-sm text-slate-900 dark:text-white tabular-nums">
-                                        <span class="font-semibold"><?= $nombre ?></span>
-                                        <span class="text-xs text-slate-400 ml-1"><?= $part ?> %</span>
+                                    <span class="tabular-nums" style="font-size: 0.875rem; color: var(--text-strong);">
+                                        <span style="font-weight: 600;"><?= $nombre ?></span>
+                                        <span style="font-size: 0.75rem; color: var(--text-faint); margin-left: 0.25rem;"><?= $part ?> %</span>
                                     </span>
                                 </div>
-                                <div class="h-2 rounded-full overflow-hidden bg-stone-100 dark:bg-slate-800"
+                                <div class="progress-track"
                                      role="img" aria-label="<?= h($cat['nom']) ?> : <?= $nombre ?> monument(s)">
-                                    <div class="barre h-full rounded-full bg-cyan-700"
-                                         style="width: <?= $largeur ?>%"
+                                    <div class="barre"
+                                         style="width: <?= $largeur ?>%; --bar-delay: <?= 120 + ($idxCat * 90) ?>ms;"
                                          data-largeur="<?= $largeur ?>"></div>
                                 </div>
                             </div>
@@ -525,7 +401,7 @@ $navigation = [
                     </div>
 
                 <?php else: ?>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                    <p class="admin-muted-sm">
                         Aucune catégorie disponible.
                     </p>
                 <?php endif; ?>
@@ -548,34 +424,76 @@ $navigation = [
         }
 
         // Bascule du thème clair / sombre
-        document.getElementById('theme').addEventListener('click', function () {
-            var sombre = document.documentElement.classList.toggle('dark');
-            try { localStorage.setItem('theme', sombre ? 'dark' : 'light'); } catch (e) {}
-        });
+        var btnTheme = document.getElementById('theme');
+        if (btnTheme) {
+            btnTheme.addEventListener('click', function () {
+                var sombre = document.documentElement.classList.toggle('dark');
+                try { localStorage.setItem('theme', sombre ? 'dark' : 'light'); } catch (e) {}
+            });
+        }
 
         if (reduit) return;
 
-        // Compteurs animés
-        document.querySelectorAll('[data-compteur]').forEach(function (el) {
+        // Compteurs animés synchronisés avec l'entrée en cascade des cartes
+        var compteurs = document.querySelectorAll('[data-compteur]');
+        compteurs.forEach(function (el, idx) {
             var cible = parseInt(el.getAttribute('data-compteur'), 10) || 0;
-            var debut = null;
-            function pas(t) {
-                if (debut === null) debut = t;
-                var p = Math.min((t - debut) / 800, 1);
-                el.textContent = Math.round(cible * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR');
-                if (p < 1) requestAnimationFrame(pas);
+            if (cible === 0) {
+                el.textContent = '0';
+                return;
             }
-            requestAnimationFrame(pas);
+            el.textContent = '0';
+            var delai = 170 + (idx * 55);
+            var debut = null;
+            var duree = 880;
+
+            setTimeout(function () {
+                function pas(t) {
+                    if (debut === null) debut = t;
+                    var p = Math.min((t - debut) / duree, 1);
+                    var ease = 1 - Math.pow(1 - p, 4);
+                    el.textContent = Math.round(cible * ease).toLocaleString('fr-FR');
+                    if (p < 1) {
+                        requestAnimationFrame(pas);
+                    } else {
+                        el.textContent = cible.toLocaleString('fr-FR');
+                    }
+                }
+                requestAnimationFrame(pas);
+            }, delai);
         });
 
-        // Barres de répartition : de 0 à leur valeur
+        // Barres de répartition : animation fluide à l'apparition dans le viewport
+        var sectionRepartition = document.querySelector('.dashboard-distribution');
         var barres = document.querySelectorAll('.barre');
         barres.forEach(function (b) { b.style.width = '0%'; });
-        requestAnimationFrame(function () {
+
+        function animerBarres() {
+            if (sectionRepartition) {
+                sectionRepartition.classList.add('is-bars-ready');
+            }
             requestAnimationFrame(function () {
-                barres.forEach(function (b) { b.style.width = b.getAttribute('data-largeur') + '%'; });
+                requestAnimationFrame(function () {
+                    barres.forEach(function (b) {
+                        b.style.width = (b.getAttribute('data-largeur') || '0') + '%';
+                    });
+                });
             });
-        });
+        }
+
+        if (sectionRepartition && 'IntersectionObserver' in window) {
+            var obs = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        animerBarres();
+                        obs.disconnect();
+                    }
+                });
+            }, { threshold: 0.08 });
+            obs.observe(sectionRepartition);
+        } else {
+            animerBarres();
+        }
     })();
 </script>
 

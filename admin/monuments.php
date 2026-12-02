@@ -1,24 +1,8 @@
 <?php
-session_start();
+require_once "../includes/auth.php";
 require_once "../includes/config.php";
 
-// Vérification de l'administrateur
-if (
-    !isset($_SESSION['id']) ||
-    !isset($_SESSION['role']) ||
-    $_SESSION['role'] !== 'admin'
-) {
-    header("Location: login.php");
-    exit;
-}
-
 $pageTitle = "Gestion des monuments";
-
-if (!function_exists('h')) {
-    function h($value) {
-        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-    }
-}
 
 $erreur = "";
 $succes = "";
@@ -415,10 +399,11 @@ $navigation = [
     ['Messages',        'messages.php',   'M4 6h16v12H4zM4 7l8 6 8-6', $messagesNonLus],
 ];
 
-$champ = "w-full rounded-md border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 "
-       . "text-slate-900 dark:text-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-cyan-700 "
-       . "focus:border-cyan-700 placeholder:text-slate-400";
-$etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5";
+$champ = "admin-control";
+$etiquette = "form-label-sm";
+
+$cssPath = __DIR__ . '/../css/style.css';
+$cssVersion = file_exists($cssPath) ? filemtime($cssPath) : time();
 
 ?>
 <!DOCTYPE html>
@@ -437,126 +422,43 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
         document.documentElement.classList.toggle('dark', sombre);
     })();
 </script>
-<!-- Si vous avez votre propre fichier CSS Tailwind compilé, remplacez ces 2 lignes par son <link> -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { darkMode: 'class' };</script>
+<link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+<link rel="stylesheet" href="../css/style.css?v=<?= $cssVersion ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
-<style>
-    .titre-serif {
-        font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-        letter-spacing: -0.015em;
-        font-weight: 600;
-    }
-    .admin a:focus-visible, .admin button:focus-visible, .admin summary:focus-visible {
-        outline: 2px solid #0e7490;
-        outline-offset: 2px;
-        border-radius: 6px;
-    }
-    .coupe-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    dialog::backdrop { background: rgba(2, 6, 23, .6); }
-    @media (prefers-reduced-motion: reduce) {
-        .admin * { transition-duration: .01ms !important; }
-    }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 </head>
-<body class="bg-stone-50 dark:bg-slate-950">
+<body class="theme-stone">
 
-<div class="admin flex min-h-screen">
+<div class="admin">
 
     <!-- =====================================
          BARRE LATÉRALE (toujours fixe à gauche)
     ====================================== -->
-    <aside class="fixed inset-y-0 left-0 z-40 w-16 lg:w-64 flex flex-col
-                  bg-white dark:bg-slate-900
-                  border-r border-stone-200 dark:border-slate-800"
-           aria-label="Navigation de l'administration">
-
-        <div class="px-3 lg:px-6 py-6 border-b border-stone-200 dark:border-slate-800 text-center lg:text-left">
-            <p class="titre-serif text-xl text-slate-900 dark:text-white">
-                <span class="lg:hidden">P</span><span class="hidden lg:inline">Patrimoine</span>
-            </p>
-            <p class="hidden lg:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Espace d'administration</p>
-        </div>
-
-        <nav class="flex-1 overflow-y-auto px-2 lg:px-3 py-4 space-y-0.5">
-            <?php foreach ($navigation as [$libelle, $lien, $icone, $badge]): ?>
-                <?php $actif = ($pageCourante === $lien); ?>
-                <a href="<?= h($lien) ?>" title="<?= h($libelle) ?>"
-                   <?= $actif ? 'aria-current="page"' : '' ?>
-                   class="relative flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors
-                          <?= $actif
-                              ? 'bg-cyan-800 text-white'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800' ?>">
-                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.7"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="<?= h($icone) ?>"/>
-                    </svg>
-                    <span class="flex-1 hidden lg:inline"><?= h($libelle) ?></span>
-                    <?php if ((int)$badge > 0): ?>
-                        <span class="lg:hidden absolute top-1.5 right-2 w-2 h-2 rounded-full bg-orange-500"></span>
-                        <span class="hidden lg:inline-block text-xs font-semibold px-2 py-0.5 rounded-full
-                                     bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300">
-                            <?= (int)$badge ?>
-                        </span>
-                    <?php endif; ?>
-                </a>
-            <?php endforeach; ?>
-        </nav>
-
-        <div class="px-2 lg:px-3 py-4 border-t border-stone-200 dark:border-slate-800 space-y-0.5">
-            <a href="../index.php" title="Voir le site"
-               class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                      text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>
-                <span class="hidden lg:inline">Voir le site</span>
-            </a>
-            <button type="button" id="theme" title="Changer de thème" aria-label="Changer de thème"
-                    class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                           text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
-                <span class="hidden lg:inline">Thème clair / sombre</span>
-            </button>
-            <a href="logout.php" title="Déconnexion"
-               class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-md text-sm
-                      text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
-                <span class="hidden lg:inline">Déconnexion</span>
-            </a>
-        </div>
-    </aside>
+    <?php require __DIR__ . '/../includes/admin_sidebar.php'; ?>
 
 
     <!-- =====================================
          CONTENU
     ====================================== -->
-    <main class="flex-1 min-w-0 pl-16 lg:pl-64">
-        <div class="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+    <main class="admin-main">
+        <div class="admin-container">
 
-            <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+            <header class="admin-page-header">
                 <div>
-                    <h1 class="titre-serif text-3xl sm:text-4xl text-slate-900 dark:text-white">
+                    <h1 class="titre-serif admin-page-title">
                         Gestion des monuments
                     </h1>
-                    <p class="text-slate-500 dark:text-slate-400 mt-2">
+                    <p class="admin-page-subtitle">
                         <?= (int)$totalMonuments ?> monument<?= $totalMonuments > 1 ? 's' : '' ?> enregistré<?= $totalMonuments > 1 ? 's' : '' ?>.
                     </p>
                 </div>
                 <?php if ($edition): ?>
-                    <a href="monuments.php"
-                       class="inline-flex items-center px-4 py-2.5 rounded-md bg-cyan-800 hover:bg-cyan-900
-                              text-white text-sm font-semibold transition-colors">
+                    <a href="monuments.php" class="btn btn-sm btn-primary">
                         Ajouter un nouveau monument
                     </a>
                 <?php else: ?>
-                    <a href="#formulaire"
-                       class="inline-flex items-center px-4 py-2.5 rounded-md bg-cyan-800 hover:bg-cyan-900
-                              text-white text-sm font-semibold transition-colors">
+                    <a href="#formulaire" class="btn btn-sm btn-primary">
                         Ajouter un monument
                     </a>
                 <?php endif; ?>
@@ -564,39 +466,32 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
 
             <!-- MESSAGES -->
             <?php if ($erreur): ?>
-                <div data-alerte role="alert"
-                     class="mb-6 flex items-start justify-between gap-4 rounded-md border border-red-200 dark:border-red-900
-                            bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-300">
+                <div data-alerte role="alert" class="alert-box alert-error alert-dismissible">
                     <span><?= h($erreur) ?></span>
-                    <button type="button" data-fermer aria-label="Fermer le message" class="text-lg leading-none">&times;</button>
+                    <button type="button" data-fermer aria-label="Fermer le message" class="alert-close">&times;</button>
                 </div>
             <?php endif; ?>
 
             <?php if ($succes): ?>
-                <div data-alerte data-auto role="status"
-                     class="mb-6 flex items-start justify-between gap-4 rounded-md border border-green-200 dark:border-green-900
-                            bg-green-50 dark:bg-green-950/40 px-4 py-3 text-sm text-green-800 dark:text-green-300">
+                <div data-alerte data-auto role="status" class="alert-box alert-success alert-dismissible">
                     <span><?= h($succes) ?></span>
-                    <button type="button" data-fermer aria-label="Fermer le message" class="text-lg leading-none">&times;</button>
+                    <button type="button" data-fermer aria-label="Fermer le message" class="alert-close">&times;</button>
                 </div>
             <?php endif; ?>
 
             <!-- FORMULAIRE -->
-            <section id="formulaire"
-                     class="scroll-mt-6 rounded-lg bg-white dark:bg-slate-900
-                            border border-stone-200 dark:border-slate-800 p-5 sm:p-6 mb-10">
+            <section id="formulaire" class="admin-card admin-section-mb" style="scroll-margin-top: 1.5rem;">
 
-                <div class="mb-6">
-                    <h2 class="titre-serif text-xl text-slate-900 dark:text-white">
+                <div style="margin-bottom: 1.5rem;">
+                    <h2 class="titre-serif admin-card-title">
                         <?= $edition ? "Modifier le monument" : "Ajouter un monument" ?>
                     </h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    <p class="admin-muted-sm" style="margin-top: 0.25rem;">
                         Renseignez les informations du monument et sa photo.
                     </p>
                 </div>
 
-                <form method="POST" enctype="multipart/form-data"
-                      class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <form method="POST" enctype="multipart/form-data" class="admin-form-grid-2">
 
                     <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
 
@@ -604,7 +499,7 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                         <input type="hidden" name="id" value="<?= (int)$edition['id'] ?>">
                     <?php endif; ?>
 
-                    <div class="md:col-span-2">
+                    <div class="admin-form-full">
                         <label for="titre" class="<?= $etiquette ?>">Titre du monument</label>
                         <input type="text" id="titre" name="titre" required maxlength="255"
                                value="<?= h($edition['titre'] ?? '') ?>"
@@ -612,14 +507,14 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                                class="<?= $champ ?>">
                     </div>
 
-                    <div class="md:col-span-2">
-                        <div class="flex items-baseline justify-between">
+                    <div class="admin-form-full">
+                        <div class="admin-label-row">
                             <label for="description" class="<?= $etiquette ?>">Description</label>
-                            <span id="compteur" class="text-xs text-slate-400 tabular-nums"></span>
+                            <span id="compteur" class="admin-muted-xs tabular-nums"></span>
                         </div>
                         <textarea id="description" name="description" rows="5" required
                                   placeholder="Description du monument..."
-                                  class="<?= $champ ?>"><?= h($edition['description'] ?? '') ?></textarea>
+                                  class="<?= $champ ?> textarea-resize"><?= h($edition['description'] ?? '') ?></textarea>
                     </div>
 
                     <div>
@@ -649,11 +544,10 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                     </div>
 
                     <!-- PHOTO -->
-                    <div class="md:col-span-2">
+                    <div class="admin-form-full">
                         <label for="image" class="<?= $etiquette ?>">Photo du monument</label>
 
-                        <div class="rounded-md border border-dashed border-stone-300 dark:border-slate-700
-                                    bg-stone-50 dark:bg-slate-950/50 p-4">
+                        <div class="admin-photo-drop-box">
 
                             <?php
                             $photoActuelle = null;
@@ -678,48 +572,41 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                             }
                             ?>
 
-                            <div class="flex flex-wrap gap-6 mb-4">
+                            <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1rem;">
                                 <?php if ($photoActuelle): ?>
                                     <div>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Photo actuelle</p>
+                                        <p class="admin-muted-xs" style="margin-bottom: 0.5rem;">Photo actuelle</p>
                                         <img src="../<?= h($photoActuelle['chemin']) ?>" alt="Photo actuelle"
-                                             class="w-40 h-28 object-cover rounded-md">
+                                             class="photo-preview-img">
                                     </div>
                                 <?php endif; ?>
 
                                 <div id="apercu-bloc" class="hidden">
-                                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Nouvelle photo</p>
-                                    <img id="apercu" alt="Aperçu de la nouvelle photo"
-                                         class="w-40 h-28 object-cover rounded-md">
+                                    <p class="admin-muted-xs" style="margin-bottom: 0.5rem;">Nouvelle photo</p>
+                                    <img id="apercu" alt="Aperçu de la nouvelle photo" class="photo-preview-img">
                                 </div>
                             </div>
 
                             <input type="file" id="image" name="image"
                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                   class="block w-full text-sm text-slate-600 dark:text-slate-300
-                                          file:mr-4 file:py-2 file:px-4 file:border-0 file:rounded-md
-                                          file:bg-white dark:file:bg-slate-800 file:text-slate-700 dark:file:text-white
-                                          file:font-medium file:cursor-pointer">
+                                   class="file-input-styled">
 
-                            <p id="aide-photo" class="text-xs text-slate-500 dark:text-slate-400 mt-3">
+                            <p id="aide-photo" class="admin-muted-xs" style="margin-top: 0.75rem;">
                                 JPG, JPEG ou PNG — 2 Mo maximum. Facultatif.
                             </p>
                         </div>
                     </div>
 
                     <!-- BOUTONS -->
-                    <div class="md:col-span-2 flex justify-end gap-3">
+                    <div class="admin-form-full admin-form-actions">
                         <?php if ($edition): ?>
-                            <a href="monuments.php"
-                               class="px-5 py-2.5 rounded-md border border-stone-300 dark:border-slate-700
-                                      text-slate-700 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800
-                                      transition-colors">
+                            <a href="monuments.php" class="btn btn-sm btn-outline">
                                 Annuler
                             </a>
                         <?php endif; ?>
 
                         <button type="submit" name="<?= $edition ? 'modifier' : 'ajouter' ?>"
-                                class="px-5 py-2.5 rounded-md bg-cyan-800 hover:bg-cyan-900 text-white font-semibold transition-colors">
+                                class="btn btn-sm btn-primary">
                             <?= $edition ? "Enregistrer les modifications" : "Ajouter le monument" ?>
                         </button>
                     </div>
@@ -729,25 +616,25 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
             <!-- LISTE DES MONUMENTS -->
             <section aria-labelledby="titre-liste">
 
-                <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-6">
+                <div class="admin-toolbar">
                     <div>
-                        <h2 id="titre-liste" class="titre-serif text-xl text-slate-900 dark:text-white">
+                        <h2 id="titre-liste" class="titre-serif admin-card-title">
                             Liste des monuments
                         </h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" aria-live="polite">
+                        <p class="admin-muted-sm" style="margin-top: 0.25rem;" aria-live="polite">
                             <span id="nb-resultats"><?= (int)$totalMonuments ?></span>
                             résultat<?= $totalMonuments > 1 ? 's' : '' ?>
                         </p>
                     </div>
 
                     <?php if ($totalMonuments > 0): ?>
-                        <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="admin-toolbar-filters">
                             <label class="sr-only" for="recherche">Rechercher un monument</label>
                             <input type="search" id="recherche" placeholder="Rechercher un titre, une ville…"
-                                   class="<?= $champ ?> sm:w-72">
+                                   class="<?= $champ ?>" style="min-width: 16rem;">
 
                             <label class="sr-only" for="filtre-cat">Filtrer par catégorie</label>
-                            <select id="filtre-cat" class="<?= $champ ?> sm:w-52">
+                            <select id="filtre-cat" class="<?= $champ ?>" style="min-width: 12rem;">
                                 <option value="">Toutes les catégories</option>
                                 <?php foreach ($filtresCat as $fc): ?>
                                     <option value="<?= h($fc) ?>"><?= h($fc) ?></option>
@@ -759,66 +646,59 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
 
                 <?php if ($totalMonuments === 0): ?>
 
-                    <div class="rounded-lg border border-dashed border-stone-300 dark:border-slate-700 p-12 text-center">
-                        <h3 class="font-semibold text-slate-800 dark:text-white">Aucun monument disponible</h3>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                    <div class="admin-empty-dashed">
+                        <h3 style="font-weight: 600; color: var(--text-strong);">Aucun monument disponible</h3>
+                        <p class="admin-muted-sm" style="margin-top: 0.5rem;">
                             Les monuments ajoutés apparaîtront ici.
                         </p>
                     </div>
 
                 <?php else: ?>
 
-                    <div id="grille" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <div id="grille" class="admin-cards-grid">
 
                         <?php foreach ($listeMonuments as $m): ?>
 
-                            <article class="group flex flex-col rounded-lg overflow-hidden
-                                            bg-white dark:bg-slate-900
-                                            border border-stone-200 dark:border-slate-800"
+                            <article class="admin-entity-card admin-entity-card-flush"
                                      data-cat="<?= h($m['categorie']) ?>"
                                      data-texte="<?= h($m['titre'] . ' ' . $m['ville'] . ' ' . $m['pays'] . ' ' . $m['categorie']) ?>">
 
-                                <div class="relative aspect-[3/2] bg-stone-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="admin-monument-thumb">
                                     <?php if (!empty($m['image_principale'])): ?>
                                         <img src="../<?= h($m['image_principale']) ?>"
-                                             alt="<?= h($m['titre']) ?>" loading="lazy"
-                                             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]">
+                                             alt="<?= h($m['titre']) ?>" loading="lazy">
                                     <?php else: ?>
-                                        <div class="w-full h-full flex flex-col items-center justify-center text-slate-400">
-                                            <span class="text-4xl">▧</span>
-                                            <span class="text-sm mt-2">Aucune image</span>
+                                        <div class="media-card-placeholder">
+                                            <span style="font-size: 2rem;">▧</span>
+                                            <span class="admin-muted-sm" style="margin-top: 0.5rem;">Aucune image</span>
                                         </div>
                                     <?php endif; ?>
                                 </div>
 
-                                <div class="flex flex-col flex-1 p-4">
-                                    <p class="text-xs font-medium text-cyan-800 dark:text-cyan-400">
+                                <div style="display: flex; flex-direction: column; flex: 1; padding: 1rem;">
+                                    <p style="font-size: 0.75rem; font-weight: 500; color: var(--cyan-800);">
                                         <?= h($m['categorie']) ?>
                                     </p>
 
-                                    <h3 class="titre-serif text-xl mt-1 text-slate-900 dark:text-white truncate">
+                                    <h3 class="titre-serif truncate" style="font-size: 1.25rem; margin-top: 0.25rem; color: var(--text-strong);">
                                         <?= h($m['titre']) ?>
                                     </h3>
 
-                                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                    <p class="admin-muted-sm" style="margin-top: 0.25rem;">
                                         <?= h($m['ville']) ?>, <?= h($m['pays']) ?>
                                     </p>
 
-                                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-3 coupe-2 flex-1">
+                                    <p class="admin-muted-sm coupe-2" style="margin-top: 0.75rem; flex: 1;">
                                         <?= h($m['description']) ?>
                                     </p>
 
-                                    <div class="flex items-center gap-2 border-t border-stone-200 dark:border-slate-800 mt-4 pt-3">
-                                        <a href="monuments.php?modifier=<?= (int)$m['id'] ?>#formulaire"
-                                           class="flex-1 text-center text-sm font-medium text-cyan-800 dark:text-cyan-400
-                                                  hover:bg-cyan-50 dark:hover:bg-cyan-950/40 rounded-md py-2 transition-colors">
+                                    <div class="admin-card-actions">
+                                        <a href="monuments.php?modifier=<?= (int)$m['id'] ?>#formulaire" class="action-edit">
                                             Modifier
                                         </a>
 
                                         <button type="button" data-supprimer="<?= (int)$m['id'] ?>"
-                                                data-titre="<?= h($m['titre']) ?>"
-                                                class="flex-1 text-sm font-medium text-red-700 dark:text-red-400
-                                                       hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md py-2 transition-colors">
+                                                data-titre="<?= h($m['titre']) ?>" class="action-delete">
                                             Supprimer
                                         </button>
                                     </div>
@@ -828,8 +708,7 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                         <?php endforeach; ?>
                     </div>
 
-                    <p id="aucun" class="hidden rounded-lg border border-dashed border-stone-300 dark:border-slate-700
-                                         p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                    <p id="aucun" class="hidden admin-empty-filter">
                         Aucun monument ne correspond à votre recherche.
                     </p>
 
@@ -840,27 +719,22 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
 </div>
 
 <!-- Confirmation de suppression -->
-<dialog id="dialogue"
-        class="rounded-lg p-0 w-[calc(100%-2rem)] max-w-md bg-white dark:bg-slate-900
-               text-slate-900 dark:text-white border border-stone-200 dark:border-slate-800 shadow-xl">
-    <form method="POST" class="p-6">
+<dialog id="dialogue" class="admin-dialog">
+    <form method="POST" class="dialog-body">
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
         <input type="hidden" name="id" id="dialogue-id" value="">
 
-        <h2 class="titre-serif text-xl">Supprimer ce monument ?</h2>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mt-3">
-            « <span id="dialogue-titre" class="font-medium"></span> » et toutes ses images
+        <h2 class="titre-serif admin-card-title">Supprimer ce monument ?</h2>
+        <p class="admin-muted-sm" style="margin-top: 0.75rem;">
+            « <span id="dialogue-titre" style="font-weight: 500;"></span> » et toutes ses images
             seront supprimés définitivement.
         </p>
 
-        <div class="flex justify-end gap-3 mt-6">
-            <button type="button" id="dialogue-annuler"
-                    class="px-4 py-2 rounded-md border border-stone-300 dark:border-slate-700
-                           text-slate-700 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors">
+        <div class="dialog-actions">
+            <button type="button" id="dialogue-annuler" class="btn btn-sm btn-outline">
                 Annuler
             </button>
-            <button type="submit" name="supprimer"
-                    class="px-4 py-2 rounded-md bg-red-700 hover:bg-red-800 text-white font-semibold transition-colors">
+            <button type="submit" name="supprimer" class="btn btn-sm btn-danger">
                 Supprimer
             </button>
         </div>
@@ -899,7 +773,7 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
         fichier.addEventListener('change', function () {
             if (url) { URL.revokeObjectURL(url); url = null; }
             var f = fichier.files[0];
-            aide.classList.remove('text-red-600');
+            aide.classList.remove('text-error-inline');
 
             if (!f) { bloc.classList.add('hidden'); aide.textContent = aideInitiale; return; }
 
@@ -907,7 +781,7 @@ $etiquette = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.
                 fichier.value = '';
                 bloc.classList.add('hidden');
                 aide.textContent = 'Cette photo dépasse 2 Mo. Choisissez un fichier plus léger.';
-                aide.classList.add('text-red-600');
+                aide.classList.add('text-error-inline');
                 return;
             }
             url = URL.createObjectURL(f);
