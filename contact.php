@@ -86,7 +86,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <form method="POST" action="contact.php" class="contact-form-stack">
+            <form method="POST" action="contact.php" id="contactForm" class="contact-form-stack" novalidate>
                 <div>
                     <label for="nom" class="form-label-sm">Nom complet</label>
                     <input type="text" id="nom" name="nom" value="<?= htmlspecialchars($nom) ?>" required class="form-control">

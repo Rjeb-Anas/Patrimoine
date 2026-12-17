@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/config.php';
 
 $resCat   = mysqli_query($conn, "SELECT id, nom FROM categorie ORDER BY nom ASC");
 $resPays  = mysqli_query($conn, "SELECT id, nom FROM pays ORDER BY nom ASC");
-$resVille = mysqli_query($conn, "SELECT v.id, v.nom, p.nom AS pays FROM ville v INNER JOIN pays p ON p.id = v.pays_id ORDER BY v.nom ASC");
+$resVille = mysqli_query($conn, "SELECT v.id, v.nom, v.pays_id, p.nom AS pays FROM ville v INNER JOIN pays p ON p.id = v.pays_id ORDER BY v.nom ASC");
 
 $recherche   = isset($_GET['recherche']) ? trim($_GET['recherche']) : "";
 $categorieId = isset($_GET['categorie']) ? (int)$_GET['categorie'] : 0;
@@ -57,6 +57,17 @@ while ($ligne = mysqli_fetch_array($result, MYSQLI_ASSOC)) {
 mysqli_stmt_close($stmt);
 
 $totalMonuments = count($monuments);
+$parPage = 8;
+$totalPages = max(1, (int)ceil($totalMonuments / $parPage));
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) {
+    $page = 1;
+} elseif ($page > $totalPages) {
+    $page = $totalPages;
+}
+$offset = ($page - 1) * $parPage;
+$monumentsPage = array_slice($monuments, $offset, $parPage);
+
 $pageTitle = "Catalogue | Patrimoine";
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -127,7 +138,7 @@ require_once __DIR__ . '/includes/header.php';
                     <select id="ville" name="ville" class="form-control">
                         <option value="0">Toutes les villes</option>
                         <?php while ($v = mysqli_fetch_array($resVille, MYSQLI_ASSOC)): ?>
-                            <option value="<?= $v['id'] ?>" <?= ($villeId == $v['id']) ? 'selected' : '' ?>>
+                            <option value="<?= $v['id'] ?>" data-pays-id="<?= $v['pays_id'] ?>" <?= ($villeId == $v['id']) ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($v['nom']) ?> (<?= htmlspecialchars($v['pays']) ?>)
                             </option>
                         <?php endwhile; ?>
@@ -165,7 +176,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <div class="cards-grid-3">
-                <?php foreach ($monuments as $monument): ?>
+                <?php foreach ($monumentsPage as $monument): ?>
                     <article class="home-monument-card">
                         <a href="fiche.php?id=<?= $monument['id'] ?>" class="home-monument-thumb">
                             <?php if (!empty($monument['image'])): ?>
@@ -192,6 +203,34 @@ require_once __DIR__ . '/includes/header.php';
                     </article>
                 <?php endforeach; ?>
             </div>
+
+            <?php if ($totalPages > 1): ?>
+                <?php
+                $queryBase = [
+                    'recherche' => $recherche,
+                    'categorie' => $categorieId,
+                    'pays'      => $paysId,
+                    'ville'     => $villeId,
+                    'tri'       => $tri
+                ];
+                ?>
+                <nav aria-label="Pagination du catalogue" style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 32px;">
+                    <?php if ($page > 1): ?>
+                        <a href="catalogue.php?<?= http_build_query(array_merge($queryBase, ['page' => $page - 1])) ?>" class="btn btn-sm btn-outline">&larr; Précédent</a>
+                    <?php endif; ?>
+
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                        <a href="catalogue.php?<?= http_build_query(array_merge($queryBase, ['page' => $i])) ?>"
+                           class="btn btn-sm <?= ($i == $page) ? 'btn-primary' : 'btn-outline' ?>">
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a href="catalogue.php?<?= http_build_query(array_merge($queryBase, ['page' => $page + 1])) ?>" class="btn btn-sm btn-outline">Suivant &rarr;</a>
+                    <?php endif; ?>
+                </nav>
+            <?php endif; ?>
         <?php endif; ?>
 
     </section>

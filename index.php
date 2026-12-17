@@ -22,6 +22,7 @@ $sqlMonuments = "
     ORDER BY m.id DESC
     LIMIT 6
 ";
+
 $resMonuments = mysqli_query($conn, $sqlMonuments);
 
 $sqlVilles = "
@@ -33,9 +34,11 @@ $sqlVilles = "
     ORDER BY total DESC, v.nom ASC
     LIMIT 6
 ";
+
 $resVilles = mysqli_query($conn, $sqlVilles);
 
 $pageTitle = "Patrimoine | Monuments historiques";
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -71,11 +74,16 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="hero-col">
-                <div class="home-monument-card" style="padding: 12px;">
-                    <video controls width="100%" poster="images/video-poster.jpg" style="border-radius: 10px; display: block;">
+                <div class="presentation">
+                    <video id="presentation" controls playsinline preload="metadata"
+                           width="1152" height="864" poster="images/video-poster.jpg"
+                           aria-label="Présentation de Patrimoine">
                         <source src="patrimoine-presentation.mp4" type="video/mp4">
-                        Votre navigateur ne supporte pas la vidéo.
+                        <track kind="captions" src="patrimoine-presentation.vtt" srclang="fr" label="Français">
+                        <a href="patrimoine-presentation.mp4">Télécharger la présentation</a>
                     </video>
+                    <button class="presentation-play" type="button" aria-controls="presentation"
+                            aria-label="Lire la présentation de Patrimoine" hidden></button>
                 </div>
             </div>
         </div>

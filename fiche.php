@@ -94,14 +94,23 @@ require_once __DIR__ . '/includes/header.php';
 
         <?php if (count($images) > 0): ?>
             <div class="filter-panel" style="margin-bottom: 24px;">
-                <img src="<?= htmlspecialchars($images[0]['chemin']) ?>"
-                     alt="<?= htmlspecialchars($monument['titre']) ?>"
-                     style="width: 100%; max-height: 460px; object-fit: cover; border-radius: 10px;">
+                <a href="<?= htmlspecialchars($images[0]['chemin']) ?>"
+                   data-lightbox="fiche"
+                   data-title="<?= htmlspecialchars($monument['titre']) ?>"
+                   data-meta="<?= htmlspecialchars($images[0]['legende']) ?>">
+                    <img src="<?= htmlspecialchars($images[0]['chemin']) ?>"
+                         alt="<?= htmlspecialchars($monument['titre']) ?>"
+                         style="width: 100%; max-height: 460px; object-fit: cover; border-radius: 10px;">
+                </a>
 
                 <?php if (count($images) > 1): ?>
                     <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;">
-                        <?php foreach ($images as $img): ?>
-                            <a href="<?= htmlspecialchars($img['chemin']) ?>" target="_blank">
+                        <?php foreach ($images as $idx => $img): ?>
+                            <?php if ($idx === 0) continue; ?>
+                            <a href="<?= htmlspecialchars($img['chemin']) ?>"
+                               data-lightbox="fiche"
+                               data-title="<?= htmlspecialchars($monument['titre']) ?>"
+                               data-meta="<?= htmlspecialchars($img['legende']) ?>">
                                 <img src="<?= htmlspecialchars($img['chemin']) ?>"
                                      alt="<?= htmlspecialchars($img['legende']) ?>"
                                      style="width: 120px; height: 85px; object-fit: cover; border-radius: 8px;">
@@ -153,6 +162,22 @@ require_once __DIR__ . '/includes/header.php';
         <?php endif; ?>
 
     </section>
+
+    <div id="lightboxModal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-label="Visionneuse d'images">
+        <span id="lightboxCounter" class="lightbox-counter">1 / 1</span>
+        <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Fermer">&times;</button>
+        <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="Image précédente">&#10094;</button>
+        <figure class="lightbox-figure">
+            <img id="lightboxImg" src="" alt="" class="lightbox-img">
+            <figcaption class="lightbox-caption">
+                <div>
+                    <div id="lightboxTitle" class="titre-serif lightbox-caption-title"></div>
+                    <div id="lightboxMeta" class="lightbox-caption-meta"></div>
+                </div>
+            </figcaption>
+        </figure>
+        <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="Image suivante">&#10095;</button>
+    </div>
 
 </main>
 

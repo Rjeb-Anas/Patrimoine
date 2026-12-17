@@ -17,14 +17,19 @@ $sql = "
 ";
 
 $stmt = mysqli_prepare($conn, $sql);
+
 mysqli_stmt_bind_param($stmt, "ii", $categorieId, $categorieId);
+
 mysqli_stmt_execute($stmt);
+
 $result = mysqli_stmt_get_result($stmt);
 
 $images = [];
+
 while ($ligne = mysqli_fetch_array($result, MYSQLI_ASSOC)) {
     $images[] = $ligne;
 }
+
 mysqli_stmt_close($stmt);
 
 $pageTitle = "Galerie | Patrimoine";
@@ -83,7 +88,11 @@ require_once __DIR__ . '/includes/header.php';
             <div class="cards-grid-3">
                 <?php foreach ($images as $img): ?>
                     <article class="home-monument-card">
-                        <a href="<?= htmlspecialchars($img['chemin']) ?>" target="_blank" class="home-monument-thumb">
+                        <a href="<?= htmlspecialchars($img['chemin']) ?>"
+                           data-lightbox="galerie"
+                           data-title="<?= htmlspecialchars($img['monument_titre']) ?>"
+                           data-meta="<?= htmlspecialchars($img['ville_nom']) ?> — <?= htmlspecialchars($img['legende']) ?>"
+                           class="home-monument-thumb">
                             <img src="<?= htmlspecialchars($img['chemin']) ?>" alt="<?= htmlspecialchars($img['monument_titre']) ?>" loading="lazy">
                             <span class="home-monument-badge"><?= htmlspecialchars($img['categorie_nom']) ?></span>
                         </a>
@@ -103,6 +112,22 @@ require_once __DIR__ . '/includes/header.php';
         <?php endif; ?>
 
     </section>
+
+    <div id="lightboxModal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-label="Visionneuse d'images">
+        <span id="lightboxCounter" class="lightbox-counter">1 / 1</span>
+        <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Fermer">&times;</button>
+        <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="Image précédente">&#10094;</button>
+        <figure class="lightbox-figure">
+            <img id="lightboxImg" src="" alt="" class="lightbox-img">
+            <figcaption class="lightbox-caption">
+                <div>
+                    <div id="lightboxTitle" class="titre-serif lightbox-caption-title"></div>
+                    <div id="lightboxMeta" class="lightbox-caption-meta"></div>
+                </div>
+            </figcaption>
+        </figure>
+        <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="Image suivante">&#10095;</button>
+    </div>
 
 </main>
 

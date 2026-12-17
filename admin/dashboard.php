@@ -31,6 +31,32 @@ $resDerniersMessages = mysqli_query($conn, "
     ORDER BY id DESC
     LIMIT 5
 ");
+
+$resParCategorie = mysqli_query($conn, "
+    SELECT c.nom, COUNT(m.id) AS total
+    FROM categorie c
+    LEFT JOIN monument m ON m.categorie_id = c.id
+    GROUP BY c.id, c.nom
+    ORDER BY total DESC, c.nom ASC
+");
+
+$resParPays = mysqli_query($conn, "
+    SELECT p.nom, COUNT(m.id) AS total
+    FROM pays p
+    LEFT JOIN ville v ON v.pays_id = p.id
+    LEFT JOIN monument m ON m.ville_id = v.id
+    GROUP BY p.id, p.nom
+    ORDER BY total DESC, p.nom ASC
+");
+
+$resParVille = mysqli_query($conn, "
+    SELECT v.nom, p.nom AS pays, COUNT(m.id) AS total
+    FROM ville v
+    INNER JOIN pays p ON p.id = v.pays_id
+    LEFT JOIN monument m ON m.ville_id = v.id
+    GROUP BY v.id, v.nom, p.nom
+    ORDER BY total DESC, v.nom ASC
+");
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -148,6 +174,76 @@ $resDerniersMessages = mysqli_query($conn, "
                                         <td><?= htmlspecialchars($msg['nom']) ?></td>
                                         <td><?= htmlspecialchars($msg['sujet']) ?></td>
                                         <td><?= ($msg['lu'] == 1) ? 'Lu' : '<strong>Non lu</strong>' ?></td>
+                                    </tr>
+                                <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-two-col" style="margin-top: 24px;">
+                <div class="admin-card admin-card-flush">
+                    <div class="admin-card-head">
+                        <h2 class="titre-serif admin-card-title">Monuments par catégorie</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Catégorie</th>
+                                    <th>Monuments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php while ($cat = mysqli_fetch_array($resParCategorie, MYSQLI_ASSOC)): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($cat['nom']) ?></td>
+                                        <td class="tabular-nums"><strong><?= $cat['total'] ?></strong></td>
+                                    </tr>
+                                <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="admin-card admin-card-flush">
+                    <div class="admin-card-head">
+                        <h2 class="titre-serif admin-card-title">Répartition par pays et par ville</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Pays</th>
+                                    <th>Monuments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php while ($p = mysqli_fetch_array($resParPays, MYSQLI_ASSOC)): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($p['nom']) ?></td>
+                                        <td class="tabular-nums"><strong><?= $p['total'] ?></strong></td>
+                                    </tr>
+                                <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-wrap" style="border-top: 1px solid rgba(15, 23, 42, 0.08);">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Ville</th>
+                                    <th>Pays</th>
+                                    <th>Monuments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php while ($v = mysqli_fetch_array($resParVille, MYSQLI_ASSOC)): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($v['nom']) ?></td>
+                                        <td><?= htmlspecialchars($v['pays']) ?></td>
+                                        <td class="tabular-nums"><strong><?= $v['total'] ?></strong></td>
                                     </tr>
                                 <?php endwhile; ?>
                             </tbody>

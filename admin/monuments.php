@@ -14,7 +14,7 @@ function enregistrerPhoto($conn, $monumentId, $fichier) {
     if (!in_array($ext, $extensions)) {
         return;
     }
-    if ($fichier['size'] > 5 * 1024 * 1024) {
+    if ($fichier['size'] > 2 * 1024 * 1024) {
         return;
     }
     $dossier = "../images/monuments/";

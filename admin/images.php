@@ -25,8 +25,8 @@ if (isset($_POST['action'])) {
 
             if (!in_array($ext, $extensions)) {
                 $erreur = "Extension non autorisée (jpg, jpeg, png, webp uniquement).";
-            } elseif ($fileSize > 5 * 1024 * 1024) {
-                $erreur = "Fichier trop volumineux (5 Mo maximum).";
+            } elseif ($fileSize > 2 * 1024 * 1024) {
+                $erreur = "Fichier trop volumineux (2 Mo maximum).";
             } else {
                 $dossier = "../images/monuments/";
                 if (!is_dir($dossier)) {
